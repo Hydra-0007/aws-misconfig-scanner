@@ -1,13 +1,18 @@
 """Scan process tests. The end-to-end test runs real Prowler checks against simulated AWS (moto)."""
 
+import io
+import logging
 from pathlib import Path
 
+import docx
+import prowler.lib.scan.scan as prowler_scan
 import prowler.providers.aws.aws_provider as aws_provider
 
+from awsscan import report
 from awsscan.credentials import Identity, parse_keys
 from awsscan.db import Database
 from awsscan.demo import DEMO_ACCESS_KEY_ID, DEMO_SECRET_ACCESS_KEY
-from awsscan.scanner import ScanAlreadyRunning, ScanManager, ScanRequest, run_scan
+from awsscan.scanner import KEYS_EXPIRED_MESSAGE, ScanAlreadyRunning, ScanManager, ScanRequest, run_scan
 from tests.helpers import FAKE_KEY_ID, FAKE_SECRET, confirm_token, csrf_token, sleep_forever, wait_for
 
 IDENTITY = Identity("123456789012", "arn:aws:iam::123456789012:user/scanner", "AIDA")
@@ -56,6 +61,49 @@ def test_failed_scan_records_a_redacted_error(tmp_path, monkeypatch):
     assert scan["status"] == "failed"
     assert FAKE_SECRET not in scan["error"]
     assert "[REDACTED]" in scan["error"]
+
+
+def test_scan_stops_when_temporary_keys_expire(tmp_path, monkeypatch):
+    progress = {"third_check_ran": False}
+
+    class Provider:
+        def __init__(self, **kwargs):
+            pass
+
+    class ExpiringScan:
+        def __init__(self, provider, **kwargs):
+            self.checks_to_execute = ["iam_root_mfa_enabled", "ec2_ebs_default_encryption", "s3_bucket_versioning"]
+            self._done = set()
+
+        def get_completed_checks(self):
+            return set(self._done)
+
+        def scan(self):
+            self._done.add("iam_root_mfa_enabled")
+            yield 33.3, []
+            logging.getLogger().error(
+                "us-east-1 -- ClientError[42]: An error occurred (ExpiredToken) when calling the "
+                "DescribeVolumes operation: The security token included in the request is expired"
+            )
+            self._done.add("ec2_ebs_default_encryption")
+            yield 66.6, []
+            progress["third_check_ran"] = True
+            yield 100.0, []
+
+    monkeypatch.setattr(aws_provider, "AwsProvider", Provider)
+    monkeypatch.setattr(prowler_scan, "Scan", ExpiringScan)
+    db = Database(tmp_path / "scans.db")
+    scan_id = db.create_scan(account_id="123456789012", caller_arn=IDENTITY.arn, regions=[], demo=False)
+    run_scan(ScanRequest(str(db.path), scan_id, "ASIAIOSFODNN7EXAMPLE", FAKE_SECRET, "FwoGZXIvYXdzEPrFAKE", [], False))
+
+    scan = db.get_scan(scan_id)
+    assert not progress["third_check_ran"]
+    assert scan["status"] == "failed"
+    assert scan["error"] == KEYS_EXPIRED_MESSAGE
+    assert db.problem_counts(scan_id)["expired"] == 1
+
+    document = docx.Document(io.BytesIO(report.build_report(db, scan_id)))
+    assert "temporary AWS keys expired during this scan" in "\n".join(p.text for p in document.paragraphs)
 
 
 def test_cancel_stops_the_scan_process(tmp_path):

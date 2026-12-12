@@ -104,7 +104,7 @@ aws iam attach-user-policy --user-name security-scanner --policy-arn arn:aws:iam
 aws iam create-access-key --user-name security-scanner
 ```
 
-If you sign in through IAM Identity Center, you can use the short-term keys from the AWS access portal instead (**Access keys** next to your role). They start with `ASIA`, include a session token, and expire on their own.
+If you sign in through IAM Identity Center (SSO), you can use short-term keys from the AWS access portal instead. Open the account, click **Access keys** next to your role, and choose **Option 3: Use individual values**. Paste all three values into the dashboard: the access key ID (it starts with `ASIA`), the secret access key and the session token. These keys expire when the role's session ends (1 hour by default, up to 12 hours). If they expire during a scan, the scan stops, keeps what it found so far and tells you. For a big account, copy fresh keys right before you start, or ask your AWS admin for a longer session duration. The scanner doesn't use profiles from `aws sso login`.
 
 ## Run a scan
 

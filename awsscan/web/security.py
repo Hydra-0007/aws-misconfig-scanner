@@ -29,9 +29,15 @@ def new_csrf_token() -> str:
 
 
 async def require_csrf(request: Request) -> None:
-    """FastAPI dependency for every POST route."""
+    """FastAPI dependency for every POST route.
+
+    The CSRF token is the main protection: other websites can't read it. The
+    Origin check is a second layer for browsers that send a real Origin.
+    Browsers send "Origin: null" in some privacy setups, so "null" falls back
+    to the token check alone.
+    """
     origin = request.headers.get("origin")
-    if origin is not None and origin != f"{request.url.scheme}://{request.url.netloc}":
+    if origin not in (None, "null") and origin != f"{request.url.scheme}://{request.url.netloc}":
         raise HTTPException(status_code=403, detail="This request came from another website.")
     form = await request.form()
     token = form.get("csrf_token")
@@ -58,7 +64,10 @@ class SecurityHeadersMiddleware:
                 headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
                 headers["X-Content-Type-Options"] = "nosniff"
                 headers["X-Frame-Options"] = "DENY"
-                headers["Referrer-Policy"] = "no-referrer"
+                # "same-origin" keeps local URLs from leaking to other sites and still
+                # lets the browser send our own Origin on form posts. ("no-referrer"
+                # makes browsers send "Origin: null", which broke the forms.)
+                headers["Referrer-Policy"] = "same-origin"
                 headers["Cross-Origin-Opener-Policy"] = "same-origin"
                 headers["Cross-Origin-Resource-Policy"] = "same-origin"
                 headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
