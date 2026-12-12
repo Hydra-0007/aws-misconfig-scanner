@@ -16,6 +16,7 @@ CSV_COLUMNS = [
     ("severity", "Severity"),
     ("service", "Service"),
     ("check_id", "Check ID"),
+    ("issue", "Issue"),
     ("title", "Check"),
     ("region", "Region"),
     ("resource_name", "Resource name"),
@@ -30,6 +31,11 @@ CSV_COLUMNS = [
 def filename(scan: dict[str, Any], extension: str) -> str:
     day = (scan.get("finished_at") or scan["created_at"])[:10]
     return f"aws-findings-{scan['account_id']}-{day}-scan{scan['id']}.{extension}"
+
+
+def issue_label(row: dict[str, Any]) -> str:
+    """The problem heading, only for failed (or muted failed) results."""
+    return row["issue_title"] if row["status"] == "FAIL" else ""
 
 
 def result_label(row: dict[str, Any]) -> str:
@@ -59,6 +65,7 @@ def csv_chunks(db: Database, scan: dict[str, Any]) -> Iterator[str]:
         values = {
             **row,
             "result": result_label(row),
+            "issue": issue_label(row),
             "risk": textfmt.to_plain(row["risk"]),
             "recommendation": textfmt.to_plain(row["recommendation"]),
         }
@@ -91,6 +98,7 @@ def json_chunks(db: Database, scan: dict[str, Any]) -> Iterator[str]:
             "severity": row["severity"],
             "service": row["service"],
             "check_id": row["check_id"],
+            "issue_title": issue_label(row) or None,
             "check_title": row["title"],
             "region": row["region"],
             "resource_name": row["resource_name"],

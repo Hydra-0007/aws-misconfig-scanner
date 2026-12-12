@@ -67,14 +67,13 @@
   <div class="card">
     <div class="card-head"><h2>Fix these first</h2><a href="/scans/{{ scan.id }}/issues">See all {{ summary.failed_checks|number }} failed checks</a></div>
     {% if top_issues %}
-    <p class="muted small">Each title describes the safe setting. These checks failed, so some resources don't meet it.</p>
     <table class="data">
-      <thead><tr><th>Severity</th><th>Failed check</th><th class="right">Resources</th></tr></thead>
+      <thead><tr><th>Severity</th><th>Issue</th><th class="right">Resources</th></tr></thead>
       <tbody>
       {% for issue in top_issues %}
         <tr>
           <td>{{ m.sev_badge(issue.severity) }}</td>
-          <td><a href="/scans/{{ scan.id }}/checks/{{ issue.check_id }}">{{ issue.title }}</a><div class="muted small">{{ issue.service }}</div></td>
+          <td><a href="/scans/{{ scan.id }}/checks/{{ issue.check_id }}">{{ issue.issue_title }}</a><div class="muted small">{{ issue.service }}</div></td>
           <td class="right">{{ issue.failed|number }}</td>
         </tr>
       {% endfor %}
@@ -112,7 +111,7 @@
     <table class="data">
       <tbody>
       {% for f in changes.new %}
-        <tr><td>{{ m.sev_badge(f.severity) }}</td><td><a href="/scans/{{ scan.id }}/checks/{{ f.check_id }}">{{ f.title }}</a><div class="mono muted">{{ f.resource_name or f.resource_uid }} · {{ f.region }}</div></td></tr>
+        <tr><td>{{ m.sev_badge(f.severity) }}</td><td><a href="/scans/{{ scan.id }}/checks/{{ f.check_id }}">{{ f.issue_title }}</a><div class="mono muted">{{ f.resource_name or f.resource_uid }} · {{ f.region }}</div></td></tr>
       {% endfor %}
       </tbody>
     </table>
@@ -122,7 +121,7 @@
     <table class="data">
       <tbody>
       {% for f in changes.fixed %}
-        <tr><td>{{ m.sev_badge(f.severity) }}</td><td>{{ f.title }}<div class="mono muted">{{ f.resource_name or f.resource_uid }} · {{ f.region }}</div></td></tr>
+        <tr><td>{{ m.sev_badge(f.severity) }}</td><td>{{ f.issue_title }}<div class="mono muted">{{ f.resource_name or f.resource_uid }} · {{ f.region }}</div></td></tr>
       {% endfor %}
       </tbody>
     </table>

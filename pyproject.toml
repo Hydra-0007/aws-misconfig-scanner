@@ -36,7 +36,7 @@ awsscan = "awsscan.cli:main"
 include = ["awsscan*"]
 
 [tool.setuptools.package-data]
-awsscan = ["web/templates/*.html", "web/static/*"]
+awsscan = ["web/templates/*.html", "web/static/*", "data/*.csv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

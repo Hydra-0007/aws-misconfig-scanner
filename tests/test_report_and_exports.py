@@ -35,8 +35,16 @@ def test_word_report_contents(tmp_path):
     assert "Overall risk: CRITICAL" in text
     assert headings.index("1. Summary") < headings.index("2. Findings")
     finding_titles = [h for h in headings if re.match(r"2\.\d+ ", h)]
-    assert finding_titles[0].endswith("[CRITICAL] Failed: S3 bucket is not public")
+    # Headings name the problem (from awsscan/data/issue_titles.csv), not Prowler's safe setting.
+    assert finding_titles[0].endswith("[CRITICAL] S3 Bucket Is Publicly Accessible")
+    assert "[HIGH] CloudTrail Logging Is Not Enabled Across All AWS Regions" in finding_titles[1]
+    # s3_bucket_versioning is not a real Prowler check, so it falls back to "Failed: <Prowler title>".
     assert finding_titles[-1].endswith("[LOW] Failed: S3 bucket has versioning enabled")
+    cells = [cell.text for table in document.tables for row in table.rows for cell in row.cells]
+    assert "Prowler check" in cells and "S3 bucket is not public" in cells  # the safe setting is still shown
+    assert "safe setting" not in text.split("How to read this report")[0]
+    fix_first = text.split("Fix these first")[1].split("Failed findings by service")[0]
+    assert "S3 Bucket Is Publicly Accessible" in fix_first
     assert "Showing the first 50 of 60 resources." in text
     assert "<BUCKET_NAME>" in text  # placeholders from Prowler stay literal
     assert "\x07" not in text
@@ -77,6 +85,11 @@ def test_csv_export_blocks_formula_injection(tmp_path):
     evil = [r for r in rows if "HYPERLINK" in r["Resource name"]][0]
     assert evil["Resource name"].startswith("'=")
     assert {r["Result"] for r in rows} == {"FAIL", "PASS", "MUTED"}
+    # "Issue" names the problem for failed rows only; "Check" keeps Prowler's title.
+    public = [r for r in rows if r["Check ID"] == "s3_bucket_public_access"]
+    assert {r["Issue"] for r in public} == {"S3 Bucket Is Publicly Accessible"}
+    assert {r["Check"] for r in public} == {"S3 bucket is not public"}
+    assert [r["Issue"] for r in rows if r["Result"] == "PASS"] == [""]
 
 
 def test_json_export_is_valid(tmp_path):
@@ -86,6 +99,8 @@ def test_json_export_is_valid(tmp_path):
     assert len(data["findings"]) == 64
     assert data["findings"][0]["severity"] == "critical"
     assert data["findings"][0]["compliance"] == {"CIS-3.0": ["5.2"], "PCI-4.0": ["1.3.1"]}
+    assert data["findings"][0]["issue_title"] == "S3 Bucket Is Publicly Accessible"
+    assert [f["issue_title"] for f in data["findings"] if f["result"] == "PASS"] == [None]
 
 
 def test_compare_finds_new_and_fixed(tmp_path):

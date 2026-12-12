@@ -1,17 +1,20 @@
 {% extends "base.html" %}
 {% import "macros.html" as m with context %}
-{% block title %}{{ check.title }}{% endblock %}
+{# A check that failed for some resources is named after the problem; one that only passed keeps Prowler's title. #}
+{% set heading = check.issue_title if check.counts.failed or check.counts.muted else check.title %}
+{% block title %}{{ heading }}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>{{ check.title }}</h1>
+    <h1>{{ heading }}</h1>
     <div class="sub">{{ m.sev_badge(check.severity) }} <span class="mono">{{ check.check_id }}</span> · service {{ check.service }}
       · <a href="/scans/{{ scan.id }}/issues">back to failed checks</a></div>
+    {% if heading != check.title %}<div class="sub small">Prowler check: {{ check.title }}</div>{% endif %}
   </div>
 </div>
 {% if check.counts.failed %}
 <div class="alert error"><strong>Failed for {{ check.counts.failed|number }} {{ 'resource' if check.counts.failed == 1 else 'resources' }}.</strong>
-  The title above is the safe setting. These resources don't meet it.</div>
+  The affected resources are listed below.</div>
 {% elif check.counts.passed %}
 <div class="alert ok"><strong>Passed.</strong> No resources failed this check.</div>
 {% endif %}

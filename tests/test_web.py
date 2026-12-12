@@ -135,7 +135,8 @@ def test_pages_render_and_escape_aws_data(make_client):
 
     overview = client.get("/")
     assert overview.status_code == 200
-    assert "S3 bucket is not public" in overview.text
+    assert "S3 Bucket Is Publicly Accessible" in overview.text  # the problem, not the safe setting
+    assert "safe setting" not in overview.text
     assert "Download Word report" in overview.text
     for url in ["/scans", "/scans/1", "/scans/1/issues?severity=critical", "/scans/1/results?status=all",
                 "/scans/1/checks/s3_bucket_public_access", "/scans/1/problems"]:
@@ -145,6 +146,16 @@ def test_pages_render_and_escape_aws_data(make_client):
     detail = client.get("/scans/1/checks/s3_bucket_public_access")
     assert "&lt;img src=x" in detail.text
     assert "Failed for 1 resource" in detail.text
+    assert "<h1>S3 Bucket Is Publicly Accessible</h1>" in detail.text
+    assert "Prowler check: S3 bucket is not public" in detail.text
+    # All results: failed rows name the problem, passed rows keep Prowler's safe-setting title.
+    every = client.get("/scans/1/results?status=all").text
+    assert "S3 Bucket Is Publicly Accessible" in every and "S3 bucket is not public" in every
+    assert "Security Group Allows SSH (Port 22) From the Internet" in every
+    # Search also finds checks by their problem heading.
+    found = client.get("/scans/1/issues?q=publicly+accessible").text
+    assert "S3 Bucket Is Publicly Accessible" in found
+    assert "Security Group Allows SSH" not in found
     assert client.get("/scans/1/checks/../../etc").status_code == 404
     assert client.get("/scans/42").status_code == 404
 
