@@ -49,7 +49,9 @@ Clone the repository (or download it as a ZIP and unzip it), then double-click *
 3. Creates the `.venv` folder and installs everything. This takes a few minutes.
 4. Starts the dashboard and opens your browser.
 
-After that, double-click it again whenever you want to use the scanner. It starts in seconds and only reinstalls when `pyproject.toml` changes, for example after an update. **`demo-windows.bat`** does the same in demo mode. Keep the black window open while you use the scanner. Closing it stops the dashboard. If you double-click while the dashboard is already running, the browser simply opens it again.
+After that, double-click it again whenever you want to use the scanner. It starts in seconds and only reinstalls when `pyproject.toml` changes, for example after an update. Keep the black window open while you use the scanner. Closing it stops the dashboard. If you double-click while the dashboard is already running, the browser simply opens it again.
+
+Tip: right-click `start-windows.bat` and choose **Send to > Desktop (create shortcut)** to start the scanner from your desktop. On Windows 11, click **Show more options** first. For demo mode, open a terminal in the project folder and run `start-windows.bat demo`.
 
 ### macOS, Linux, or by hand
 
@@ -190,7 +192,6 @@ The tests take about 20 seconds. One of them runs a real Prowler scan in a separ
 
 ```text
 start-windows.bat one-click setup and start for Windows
-demo-windows.bat  the same, in demo mode
 awsscan/
   cli.py          command line
   settings.py     data folder, isolation from local AWS settings
