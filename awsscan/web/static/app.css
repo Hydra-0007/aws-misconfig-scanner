@@ -117,6 +117,10 @@ table.kv th { text-align: left; color: var(--muted); font-weight: 600; padding: 
               vertical-align: top; }
 table.kv td { padding: .35rem 0; overflow-wrap: anywhere; }
 .empty { color: var(--muted); padding: 1rem 0; }
+.row-actions { display: flex; gap: 1rem; align-items: center; }
+.link-danger { background: none; border: none; padding: 0; margin: 0; font: inherit; color: var(--danger);
+               cursor: pointer; }
+.link-danger:hover { text-decoration: underline; }
 
 /* Buttons and forms */
 .btn { display: inline-block; border: 1px solid transparent; border-radius: 6px; padding: .5rem 1rem; font-size: .92rem;

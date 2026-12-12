@@ -9,7 +9,7 @@
 <div class="card">
   {% if scans %}
   <table class="data">
-    <thead><tr><th>Scan</th><th>Started</th><th>Account</th><th>Regions</th><th>Status</th><th>Failed findings</th><th></th></tr></thead>
+    <thead><tr><th>Scan</th><th>Started</th><th>Account</th><th>Regions</th><th>Status</th><th>Failed findings</th><th>Actions</th></tr></thead>
     <tbody>
     {% for scan in scans %}
       <tr>
@@ -19,7 +19,20 @@
         <td>{{ scan.regions|regions_label }}</td>
         <td>{{ m.scan_badge(scan.status) }}{% if scan.status in ('queued', 'running') %} {{ scan.progress|int }}%{% endif %}</td>
         <td>{{ scan.failed|number }} {{ m.severity_counts(scan) }}</td>
-        <td class="nowrap">{% if scan.status not in ('queued', 'running') and scan.failed is not none %}<a href="/scans/{{ scan.id }}/report">Word report</a>{% endif %}</td>
+        <td class="nowrap">
+          {% if scan.status in ('queued', 'running') %}
+          <a href="/scans/{{ scan.id }}">View progress</a>
+          {% else %}
+          <div class="row-actions">
+            {% if scan.failed is not none %}<a href="/scans/{{ scan.id }}/report">Word report</a>{% endif %}
+            <form method="post" action="/scans/{{ scan.id }}/delete" class="inline"
+                  data-confirm="Delete scan #{{ scan.id }} and all its results? This can't be undone.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="link-danger">Delete</button>
+            </form>
+          </div>
+          {% endif %}
+        </td>
       </tr>
     {% endfor %}
     </tbody>
