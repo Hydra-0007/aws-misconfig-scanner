@@ -18,13 +18,13 @@
 
 <div class="columns">
   <div class="card prose">
-    <h2>What this check looks at</h2>
+    <h2>Summary</h2>
     {{ check.description|md }}
-    <h2>Why it matters</h2>
+    <h2>Impact</h2>
     {{ check.risk|md }}
   </div>
   <div class="card prose">
-    <h2>How to fix it</h2>
+    <h2>Remediation</h2>
     {{ check.recommendation|md }}
     {% if check.remediation_console %}
     <h3>In the AWS console</h3>

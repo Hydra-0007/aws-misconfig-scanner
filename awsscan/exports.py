@@ -21,8 +21,8 @@ CSV_COLUMNS = [
     ("resource_name", "Resource name"),
     ("resource_uid", "Resource ARN or ID"),
     ("status_extended", "Details"),
-    ("risk", "Why it matters"),
-    ("recommendation", "How to fix"),
+    ("risk", "Impact"),
+    ("recommendation", "Remediation"),
     ("recommendation_url", "More information"),
 ]
 
