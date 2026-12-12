@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Download report · scan #{{ scan.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Download Word report</h1>
+    <div class="sub"><a href="/scans/{{ scan.id }}">Scan #{{ scan.id }}</a> · account {{ scan.account_id }} · {{ scan.finished_at|dt }}</div>
+  </div>
+</div>
+
+<div class="form-narrow">
+  <form class="card" method="get" action="/scans/{{ scan.id }}/report.docx">
+    <div class="field">
+      <label>Include step-by-step fix instructions?</label>
+      <div class="help">Every finding always has a plain-language <strong>Remediation</strong>. This only controls the hands-on steps: the <strong>AWS console</strong> walkthrough and the <strong>AWS CLI</strong> command.</div>
+      <div class="radio-row" style="margin-top:.6rem">
+        <label><input type="radio" name="steps" value="yes" checked> <span><strong>Yes, include them.</strong> A complete, longer report.</span></label>
+        <label><input type="radio" name="steps" value="no"> <span><strong>No, leave them out.</strong> A shorter report with only the summary, impact and remediation.</span></label>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary">Download report</button>
+      <a class="btn btn-ghost" href="/scans/{{ scan.id }}">Back to scan</a>
+    </div>
+    <p class="muted small">The file downloads and you stay on this page, so you can download the other version too.</p>
+  </form>
+</div>
+{% endblock %}

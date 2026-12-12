@@ -149,6 +149,22 @@ def test_pages_render_and_escape_aws_data(make_client):
     assert client.get("/scans/42").status_code == 404
 
 
+def test_report_download_asks_before_building(make_client):
+    client = make_client()
+    check = make_check("s3_bucket_public_access", "S3 bucket is not public", "s3", "critical")
+    seed_scan(client.db, [check], [make_finding(check, "bucket-a")])
+    # The "Download Word report" button leads to the options page, not straight to the file.
+    options = client.get("/scans/1/report")
+    assert options.status_code == 200
+    assert "Include step-by-step fix instructions?" in options.text
+    assert 'action="/scans/1/report.docx"' in options.text
+    # Both choices produce a .docx (a ZIP, so it starts with PK).
+    for steps in ("yes", "no"):
+        download = client.get(f"/scans/1/report.docx?steps={steps}")
+        assert download.status_code == 200
+        assert download.content[:2] == b"PK"
+
+
 def test_status_endpoint_reports_progress(make_client):
     client = make_client()
     check = make_check("iam_root_mfa_enabled", "Root account has MFA enabled", "iam", "critical")

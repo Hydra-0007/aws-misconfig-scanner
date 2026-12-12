@@ -145,8 +145,10 @@ Prowler check titles describe the safe setting. A failed check means some resour
 
 - Cover page with the account, scope, scan times and overall risk
 - Summary: failed findings by severity, the checks to fix first, failures per service, and how to read the report
-- One section per failed check: what was checked, why it matters, how to fix it, console steps, the AWS CLI command, links and the affected resources (the first 50 per check; the CSV export has all of them)
+- One section per failed check: **Summary**, **Impact**, **Remediation**, then (optionally) the AWS console steps and the AWS CLI command, links and the affected resources (the first 50 per check; the CSV export has all of them)
 - Appendices: checks that need manual review, permission errors during the scan, and how the scan was done
+
+When you click **Download Word report**, the dashboard first asks whether to include the hands-on fix steps (the AWS console walkthrough and the AWS CLI command). Choose **No** for a shorter report with just the summary, impact and remediation text; the step-by-step instructions are left out.
 
 ## Security
 

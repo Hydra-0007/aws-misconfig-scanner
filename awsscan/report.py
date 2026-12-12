@@ -1,7 +1,11 @@
 """Word (DOCX) report for one scan.
 
-Layout: cover page, summary, one section per failed check (what was checked,
-why it matters, how to fix it, affected resources), then appendices.
+Layout: cover page, summary, one section per failed check (summary, impact,
+remediation, affected resources), then appendices.
+
+Each finding's remediation can include the AWS console steps and the AWS CLI
+command. The dashboard asks the reader whether to include those before the
+download, and passes include_steps through to build_report.
 """
 
 from __future__ import annotations
@@ -473,7 +477,8 @@ def _summary(doc: Any, scan: dict[str, Any], summary: dict[str, Any], issues: li
     _page_break(doc)
 
 
-def _finding(doc: Any, number: int, check: dict[str, Any], rows: list[dict[str, Any]], total: int) -> None:
+def _finding(doc: Any, number: int, check: dict[str, Any], rows: list[dict[str, Any]], total: int,
+             include_steps: bool) -> None:
     heading = doc.add_heading(level=3)
     heading.add_run(f"2.{number}  ")
     tag = heading.add_run(f"[{check['severity'].upper()}] ")
@@ -497,16 +502,18 @@ def _finding(doc: Any, number: int, check: dict[str, Any], rows: list[dict[str, 
         value_width=13.4,
     )
 
-    _label(doc, "What was checked")
+    _label(doc, "Summary")
     _markdown(doc, check["description"])
-    _label(doc, "Why it matters")
+    _label(doc, "Impact")
     _markdown(doc, check["risk"])
-    _label(doc, "How to fix it")
+    _label(doc, "Remediation")
     _markdown(doc, check["recommendation"])
-    if check["remediation_console"]:
+    # The reader chooses on the download page whether to include the hands-on
+    # steps (AWS console walkthrough and AWS CLI command).
+    if include_steps and check["remediation_console"]:
         _label(doc, "Steps in the AWS console")
         _markdown(doc, check["remediation_console"])
-    if check["remediation_cli"]:
+    if include_steps and check["remediation_cli"]:
         _label(doc, "AWS CLI")
         _code(doc, check["remediation_cli"])
     links = [u for u in [check["recommendation_url"], *check["additional_urls"]] if u]
@@ -530,13 +537,13 @@ def _finding(doc: Any, number: int, check: dict[str, Any], rows: list[dict[str, 
     doc.add_paragraph()
 
 
-def _findings(doc: Any, db: Database, scan_id: int, issues: list[dict[str, Any]]) -> None:
+def _findings(doc: Any, db: Database, scan_id: int, issues: list[dict[str, Any]], include_steps: bool) -> None:
     doc.add_heading("2. Findings", level=1)
     if not issues:
         doc.add_paragraph("No checks failed.")
         return
     doc.add_paragraph(
-        "Each failed check below explains what was checked, why it matters and how to fix it, followed by "
+        "Each failed check below has a summary, its impact and the remediation, followed by "
         "the resources that failed. The most severe problems come first."
     )
     number = 0
@@ -549,7 +556,7 @@ def _findings(doc: Any, db: Database, scan_id: int, issues: list[dict[str, Any]]
             number += 1
             check = db.get_check(scan_id, issue["check_id"])
             rows, total = db.results(scan_id, status="failed", check_id=issue["check_id"], limit=MAX_RESOURCES_PER_CHECK)
-            _finding(doc, number, check, rows, total)
+            _finding(doc, number, check, rows, total, include_steps)
 
 
 def _appendices(doc: Any, db: Database, scan: dict[str, Any], summary: dict[str, Any]) -> None:
@@ -599,7 +606,13 @@ def _appendices(doc: Any, db: Database, scan: dict[str, Any], summary: dict[str,
         doc.add_paragraph(clean(line), style="List Bullet")
 
 
-def build_report(db: Database, scan_id: int) -> bytes:
+def build_report(db: Database, scan_id: int, include_steps: bool = True) -> bytes:
+    """Build the Word report.
+
+    include_steps: when True, each finding also shows the AWS console steps and
+    the AWS CLI command. When False, those two blocks are left out and the
+    report keeps only the summary, impact and remediation text.
+    """
     scan = db.get_scan(scan_id)
     if scan is None:
         raise ValueError(f"Scan {scan_id} doesn't exist.")
@@ -608,7 +621,7 @@ def build_report(db: Database, scan_id: int) -> bytes:
     doc = _new_document(scan)
     _cover(doc, scan, summary, db.problem_counts(scan_id))
     _summary(doc, scan, summary, issues, db.failed_by_service(scan_id))
-    _findings(doc, db, scan_id, issues)
+    _findings(doc, db, scan_id, issues, include_steps)
     _appendices(doc, db, scan, summary)
     buffer = io.BytesIO()
     doc.save(buffer)
