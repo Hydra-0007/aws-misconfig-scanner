@@ -1,7 +1,7 @@
 @echo off
 rem One-click start for Windows. Double-click this file.
 rem The first time it sets everything up. After that it just starts the dashboard.
-rem demo-windows.bat does the same against a simulated AWS account.
+rem For demo mode (a simulated AWS account), run in a terminal: start-windows.bat demo
 setlocal EnableExtensions
 title AWS Misconfiguration Scanner
 cd /d "%~dp0"
