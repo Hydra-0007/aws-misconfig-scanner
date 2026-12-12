@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Scan history{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Scan history</h1><div class="sub">Every scan is saved on this computer until you delete it.</div></div>
+  <a class="btn btn-primary" href="/scans/new">New scan</a>
+</div>
+<div class="card">
+  {% if scans %}
+  <table class="data">
+    <thead><tr><th>Scan</th><th>Started</th><th>Account</th><th>Regions</th><th>Status</th><th>Failed findings</th><th></th></tr></thead>
+    <tbody>
+    {% for scan in scans %}
+      <tr>
+        <td><a href="/scans/{{ scan.id }}">#{{ scan.id }}</a> {% if scan.demo %}<span class="badge demo">Demo</span>{% endif %}</td>
+        <td class="nowrap">{{ (scan.started_at or scan.created_at)|dt }}</td>
+        <td>{{ scan.account_id }}</td>
+        <td>{{ scan.regions|regions_label }}</td>
+        <td>{{ m.scan_badge(scan.status) }}{% if scan.status in ('queued', 'running') %} {{ scan.progress|int }}%{% endif %}</td>
+        <td>{{ scan.failed|number }} {{ m.severity_counts(scan) }}</td>
+        <td class="nowrap">{% if scan.status not in ('queued', 'running') and scan.failed is not none %}<a href="/scans/{{ scan.id }}/report.docx">Word report</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No scans yet. <a href="/scans/new">Start one</a>.</p>
+  {% endif %}
+</div>
+{% endblock %}

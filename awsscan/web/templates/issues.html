@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Failed checks · scan #{{ scan.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Failed checks</h1>
+    <div class="sub"><a href="/scans/{{ scan.id }}">Scan #{{ scan.id }}</a> · account {{ scan.account_id }} · {{ scan.finished_at|dt }}</div>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/scans/{{ scan.id }}/results">All results</a>
+    <a class="btn btn-primary" href="/scans/{{ scan.id }}/report.docx">Download Word report</a>
+  </div>
+</div>
+
+<form class="filters card" method="get">
+  <div class="field">
+    <label for="severity">Severity</label>
+    <select id="severity" name="severity" data-autosubmit>
+      <option value="">All severities</option>
+      {% for sev in severities %}<option value="{{ sev }}" {{ 'selected' if filters.severity == sev else '' }}>{{ sev|capitalize }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="service">Service</label>
+    <select id="service" name="service" data-autosubmit>
+      <option value="">All services</option>
+      {% for service in options.services %}<option value="{{ service }}" {{ 'selected' if filters.service == service else '' }}>{{ service }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field grow">
+    <label for="q">Search</label>
+    <input type="search" id="q" name="q" value="{{ filters.q }}" placeholder="Check title or ID">
+  </div>
+  <button class="btn btn-ghost" type="submit">Filter</button>
+  {% if filters.severity or filters.service or filters.q %}<a href="/scans/{{ scan.id }}/issues">Clear</a>{% endif %}
+</form>
+
+<div class="card">
+  <p class="muted">{{ issues|length }} failed {{ 'check' if issues|length == 1 else 'checks' }}, {{ issues|sum(attribute='failed')|number }} failed findings. Most severe first.
+    Each title describes the safe setting that the failed resources don't meet.</p>
+  {% if issues %}
+  <table class="data">
+    <thead><tr><th>Severity</th><th>Failed check</th><th>Service</th><th class="right">Failed resources</th><th class="right">Regions</th></tr></thead>
+    <tbody>
+    {% for issue in issues %}
+      <tr>
+        <td>{{ m.sev_badge(issue.severity) }}</td>
+        <td><a href="/scans/{{ scan.id }}/checks/{{ issue.check_id }}">{{ issue.title }}</a><div class="mono muted">{{ issue.check_id }}</div></td>
+        <td>{{ issue.service }}</td>
+        <td class="right">{{ issue.failed|number }}</td>
+        <td class="right">{{ issue.regions }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No failed checks match these filters.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · AWS Misconfiguration Scanner</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/app.css?v={{ version }}">
+  <script src="/static/app.js?v={{ version }}" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">AWS <span>Misconfiguration</span> Scanner</a>
+  <nav>
+    <a href="/" class="{{ 'active' if nav == 'overview' else '' }}">Overview</a>
+    <a href="/scans/new" class="{{ 'active' if nav == 'new' else '' }}">New scan</a>
+    <a href="/scans" class="{{ 'active' if nav == 'history' else '' }}">Scan history</a>
+  </nav>
+</header>
+{% if demo %}
+<div class="banner"><strong>Demo mode.</strong> Scans run against a simulated AWS account with deliberately broken settings. Nothing touches real AWS.</div>
+{% endif %}
+{% if active_scan and not hide_scan_banner %}
+<div class="banner running">A scan of account {{ active_scan.account_id }} is running ({{ active_scan.progress|int }}%). <a href="/scans/{{ active_scan.id }}">View progress</a></div>
+{% endif %}
+<main class="container">
+{% block content %}{% endblock %}
+</main>
+<footer>
+  aws-misconfig-scanner {{ version }} · checks by Prowler {{ prowler_version }} · this dashboard only accepts connections from this computer ·
+  data folder: <span class="mono">{{ data_dir }}</span>
+</footer>
+</body>
+</html>
