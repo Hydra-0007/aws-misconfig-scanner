@@ -435,7 +435,7 @@ def _summary(doc: Any, scan: dict[str, Any], summary: dict[str, Any], issues: li
 
     if issues:
         doc.add_heading("Fix these first", level=2)
-        doc.add_paragraph("The most severe failed checks. Each title is the safe setting that some resources don't meet.")
+        doc.add_paragraph("The most severe problems found in this scan.")
         for index, issue in enumerate(issues[:10], start=1):
             paragraph = doc.add_paragraph()
             paragraph.paragraph_format.left_indent = Cm(0.8)
@@ -444,7 +444,7 @@ def _summary(doc: Any, scan: dict[str, Any], summary: dict[str, Any], issues: li
             tag = paragraph.add_run(f"[{issue['severity'].upper()}] ")
             tag.bold = True
             tag.font.color.rgb = RGBColor.from_string(SEVERITY_FILL[issue["severity"]])
-            paragraph.add_run(clean(issue["title"]))
+            paragraph.add_run(clean(issue["issue_title"]))
             count = paragraph.add_run(f"  ({_plural(issue['failed'], 'resource')}, {issue['service']})")
             count.font.color.rgb = TEXT_GREY
 
@@ -462,8 +462,8 @@ def _summary(doc: Any, scan: dict[str, Any], summary: dict[str, Any], issues: li
 
     doc.add_heading("How to read this report", level=2)
     for line in (
-        "Each check title describes the **safe setting**. A failed check means some resources don't meet it. "
-        "For example, if the check \u201cEBS snapshot is not public\u201d failed, at least one snapshot is public.",
+        "Each heading in section 2 names the **problem** found, for example \u201cEBS Snapshot Is Publicly Shared\u201d. "
+        "The **Prowler check** row under it shows the safe setting that the check looks for.",
         "**Critical** and **high** findings can lead directly to data exposure or account takeover. Fix them first.",
         "**Medium** and **low** findings weaken your defences or your ability to detect attacks.",
         "**Manual review** means the scanner can't decide on its own. Someone needs to check it.",
@@ -483,7 +483,7 @@ def _finding(doc: Any, number: int, check: dict[str, Any], rows: list[dict[str, 
     heading.add_run(f"2.{number}  ")
     tag = heading.add_run(f"[{check['severity'].upper()}] ")
     tag.font.color.rgb = RGBColor.from_string(SEVERITY_FILL[check["severity"]])
-    heading.add_run(f"Failed: {clean(check['title'])}")
+    heading.add_run(clean(check["issue_title"]))
 
     frameworks = sorted(check["compliance"])
     framework_text = ", ".join(frameworks[:MAX_FRAMEWORKS])
@@ -495,6 +495,7 @@ def _finding(doc: Any, number: int, check: dict[str, Any], rows: list[dict[str, 
             ("Severity", check["severity"].capitalize()),
             ("Service", check["service"]),
             ("Check ID", check["check_id"]),
+            ("Prowler check", check["title"]),
             ("Result", f"Failed for {_plural(total, 'resource')}"),
             ("Compliance", framework_text or "—"),
         ],
@@ -543,8 +544,8 @@ def _findings(doc: Any, db: Database, scan_id: int, issues: list[dict[str, Any]]
         doc.add_paragraph("No checks failed.")
         return
     doc.add_paragraph(
-        "Each failed check below has a summary, its impact and the remediation, followed by "
-        "the resources that failed. The most severe problems come first."
+        "Each problem below has a summary, its impact and the remediation, followed by "
+        "the affected resources. The most severe problems come first."
     )
     number = 0
     for severity in SEVERITIES:

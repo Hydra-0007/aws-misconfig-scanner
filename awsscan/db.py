@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
+from awsscan.issue_titles import check_ids_matching, issue_title
+
 SEVERITIES = ("critical", "high", "medium", "low", "informational")
 ACTIVE_STATUSES = ("queued", "running")
 
@@ -116,6 +118,20 @@ def utcnow() -> str:
 def _like(text: str) -> str:
     escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
+
+
+def _with_issue_title(row: dict[str, Any]) -> dict[str, Any]:
+    """Add the problem heading next to Prowler's safe-setting title."""
+    row["issue_title"] = issue_title(row["check_id"], row.get("title") or row["check_id"])
+    return row
+
+
+def _heading_search(q: str, column: str) -> tuple[str, list[Any]]:
+    """SQL that also matches checks whose problem heading contains the search text."""
+    ids = check_ids_matching(q)
+    if not ids:
+        return "", []
+    return f" OR {column} IN ({', '.join('?' for _ in ids)})", ids
 
 
 def _scan_dict(row: sqlite3.Row | None) -> dict[str, Any] | None:
@@ -369,8 +385,9 @@ class Database:
             where.append("c.service = ?")
             params.append(service)
         if q:
-            where.append("(c.title LIKE ? ESCAPE '\\' OR c.check_id LIKE ? ESCAPE '\\')")
-            params += [_like(q), _like(q)]
+            heading_sql, heading_ids = _heading_search(q, "c.check_id")
+            where.append(f"(c.title LIKE ? ESCAPE '\\' OR c.check_id LIKE ? ESCAPE '\\'{heading_sql})")
+            params += [_like(q), _like(q), *heading_ids]
         sql = (
             "SELECT c.check_id, c.title, c.service, c.severity, COUNT(f.id) AS failed, "
             "COUNT(DISTINCT f.region) AS regions FROM findings f "
@@ -382,7 +399,7 @@ class Database:
             sql += " LIMIT ?"
             params.append(limit)
         with self.connect() as conn:
-            return [dict(r) for r in conn.execute(sql, params)]
+            return [_with_issue_title(dict(r)) for r in conn.execute(sql, params)]
 
     def get_check(self, scan_id: int, check_id: str) -> dict[str, Any] | None:
         with self.connect() as conn:
@@ -404,14 +421,14 @@ class Database:
         for key in ("additional_urls", "categories", "compliance"):
             check[key] = json.loads(check[key] or ("{}" if key == "compliance" else "[]"))
         check["counts"] = {k: counts[k] or 0 for k in ("failed", "passed", "manual", "muted")}
-        return check
+        return _with_issue_title(check)
 
     def checks_by_status(self, scan_id: int, status: str) -> list[dict[str, Any]]:
         """Checks that have at least one result with the given status filter."""
         condition = STATUS_FILTERS[status]
         with self.connect() as conn:
             return [
-                dict(r)
+                _with_issue_title(dict(r))
                 for r in conn.execute(
                     "SELECT c.check_id, c.title, c.service, c.severity, COUNT(f.id) AS results "
                     "FROM findings f JOIN checks c ON c.scan_id = f.scan_id AND c.check_id = f.check_id "
@@ -444,11 +461,12 @@ class Database:
                 where.append(f"{column} = ?")
                 params.append(value)
         if q:
+            heading_sql, heading_ids = _heading_search(q, "f.check_id")
             where.append(
                 "(f.resource_uid LIKE ? ESCAPE '\\' OR f.resource_name LIKE ? ESCAPE '\\' "
-                "OR f.status_extended LIKE ? ESCAPE '\\' OR c.title LIKE ? ESCAPE '\\')"
+                f"OR f.status_extended LIKE ? ESCAPE '\\' OR c.title LIKE ? ESCAPE '\\'{heading_sql})"
             )
-            params += [_like(q)] * 4
+            params += [_like(q)] * 4 + heading_ids
         base = (
             "FROM findings f JOIN checks c ON c.scan_id = f.scan_id AND c.check_id = f.check_id "
             f"WHERE {' AND '.join(where)}"
@@ -460,7 +478,7 @@ class Database:
                 "c.title, f.region, f.resource_uid LIMIT ? OFFSET ?",
                 [*params, limit, offset],
             ).fetchall()
-        return [dict(r) for r in rows], total
+        return [_with_issue_title(dict(r)) for r in rows], total
 
     def filter_options(self, scan_id: int) -> dict[str, list[str]]:
         with self.connect() as conn:
@@ -484,8 +502,8 @@ class Database:
             "AND f.uid NOT IN (SELECT uid FROM findings WHERE scan_id = ? AND status = 'FAIL' AND muted = 0)"
         )
         with self.connect() as conn:
-            new = [dict(r) for r in conn.execute(query + " LIMIT ?", (scan_id, previous_id, limit))]
-            fixed = [dict(r) for r in conn.execute(query + " LIMIT ?", (previous_id, scan_id, limit))]
+            new = [_with_issue_title(dict(r)) for r in conn.execute(query + " LIMIT ?", (scan_id, previous_id, limit))]
+            fixed = [_with_issue_title(dict(r)) for r in conn.execute(query + " LIMIT ?", (previous_id, scan_id, limit))]
             new_total = conn.execute(count, (scan_id, previous_id)).fetchone()[0]
             fixed_total = conn.execute(count, (previous_id, scan_id)).fetchone()[0]
         return {"new": new, "fixed": fixed, "new_total": new_total, "fixed_total": fixed_total}
@@ -526,7 +544,7 @@ class Database:
                 (scan_id,),
             )
             for row in cursor:
-                yield dict(row)
+                yield _with_issue_title(dict(row))
 
 
 def _restrict(path: Path, mode: int) -> None:

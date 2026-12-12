@@ -59,7 +59,8 @@
       <tr>
         <td>{{ m.result_badge(row.status, row.muted) }}</td>
         <td>{{ m.sev_badge(row.severity) }}</td>
-        <td><a href="/scans/{{ scan.id }}/checks/{{ row.check_id }}">{{ row.title }}</a></td>
+        {# Failed rows name the problem; passed and manual rows keep Prowler's safe-setting title. #}
+        <td><a href="/scans/{{ scan.id }}/checks/{{ row.check_id }}">{{ row.issue_title if row.status == 'FAIL' else row.title }}</a></td>
         <td><div>{{ row.resource_name }}</div><div class="mono muted">{{ row.resource_uid }}</div></td>
         <td class="nowrap">{{ row.region }}</td>
         <td>{{ m.details(row.status_extended) }}</td>

@@ -1,0 +1,688 @@
+check_id,severity,service,prowler_title,issue_title
+autoscaling_find_secrets_ec2_launch_configuration,critical,autoscaling,[DEPRECATED] EC2 Auto Scaling launch configuration user data contains no secrets,[DEPRECATED] Auto Scaling Launch Configuration User Data Contains Secrets
+awslambda_function_no_secrets_in_code,critical,awslambda,Lambda function code contains no hardcoded secrets,Lambda Function Code Contains Hardcoded Secrets
+awslambda_function_no_secrets_in_variables,critical,awslambda,Lambda function environment variables do not contain secrets,Lambda Function Environment Variables Contain Secrets
+awslambda_function_not_publicly_accessible,critical,awslambda,Lambda function resource-based policy does not allow public access,Lambda Function Resource Policy Allows Public Access
+bedrock_custom_model_encrypted_with_cmk,critical,bedrock,Bedrock custom model is encrypted with a customer-managed KMS key,Bedrock Custom Model Is Not Encrypted With a Customer-Managed KMS Key
+cloudformation_stack_outputs_find_secrets,critical,cloudformation,CloudFormation stack outputs do not contain secrets,CloudFormation Stack Outputs Contain Secrets
+cloudtrail_logs_s3_bucket_is_not_publicly_accessible,critical,cloudtrail,CloudTrail trail S3 bucket is not publicly accessible,CloudTrail S3 Bucket Is Publicly Accessible
+cloudtrail_threat_detection_enumeration,critical,cloudtrail,CloudTrail logs show no potential enumeration activity,CloudTrail Shows Potential Enumeration Activity
+cloudtrail_threat_detection_llm_jacking,critical,cloudtrail,No potential LLM jacking activity detected in CloudTrail,CloudTrail Shows Potential LLM Jacking Activity
+cloudtrail_threat_detection_privilege_escalation,critical,cloudtrail,No potential privilege escalation activity detected in CloudTrail,CloudTrail Shows Potential Privilege Escalation Activity
+codeartifact_packages_external_public_publishing_disabled,critical,codeartifact,Internal CodeArtifact package does not allow publishing versions already present in external public sources,CodeArtifact Internal Package Is Vulnerable to Dependency Confusion
+codebuild_project_no_secrets_in_variables,critical,codebuild,CodeBuild project has no sensitive credentials in plaintext environment variables,CodeBuild Project Has Plaintext Secrets in Environment Variables
+codebuild_project_source_repo_url_no_sensitive_credentials,critical,codebuild,CodeBuild project source repository URLs do not contain sensitive credentials,CodeBuild Project Source Repository URL Contains Credentials
+dms_instance_no_public_access,critical,dms,DMS replication instance is not publicly exposed to the Internet,DMS Replication Instance Is Publicly Exposed to the Internet
+documentdb_cluster_public_snapshot,critical,documentdb,DocumentDB manual cluster snapshot is not shared publicly,DocumentDB Cluster Snapshot Is Public
+ec2_ami_public,critical,ec2,EC2 AMI owned by the account is not public,EC2 AMI Is Public
+ec2_ebs_public_snapshot,critical,ec2,EBS snapshot is not public,EBS Snapshot Is Publicly Shared
+ec2_instance_emerging_threat_image,critical,ec2,EC2 instance does not run an AMI affected by a known emerging threat,EC2 Instance Runs an AMI Affected by a Known Emerging Threat
+ec2_instance_port_cassandra_exposed_to_internet,critical,ec2,"EC2 instance does not have Cassandra ports (TCP 7000, 7001, 7199, 9042, 9160) open to the Internet","EC2 Instance Has Cassandra Ports (TCP 7000, 7001, 7199, 9042, 9160) Open to the Internet"
+ec2_instance_port_cifs_exposed_to_internet,critical,ec2,EC2 instance does not allow Internet ingress to TCP ports 139 or 445 (CIFS),"EC2 Instance Has CIFS Ports (TCP 139, 445) Open to the Internet"
+ec2_instance_port_elasticsearch_kibana_exposed_to_internet,critical,ec2,"EC2 instance does not allow ingress from the Internet to Elasticsearch and Kibana ports (TCP 9200, 9300, 5601)","EC2 Instance Has Elasticsearch/Kibana Ports (TCP 9200, 9300, 5601) Open to the Internet"
+ec2_instance_port_ftp_exposed_to_internet,critical,ec2,EC2 instance does not allow ingress from the Internet to TCP ports 20 or 21 (FTP),"EC2 Instance Has FTP Ports (TCP 20, 21) Open to the Internet"
+ec2_instance_port_kafka_exposed_to_internet,critical,ec2,EC2 instance does not allow ingress from the Internet to TCP port 9092 (Kafka),EC2 Instance Has Kafka Port (TCP 9092) Open to the Internet
+ec2_instance_port_kerberos_exposed_to_internet,critical,ec2,"EC2 instance does not allow ingress from the Internet to TCP ports 88, 464, 749, or 750 (Kerberos)","EC2 Instance Has Kerberos Ports (TCP 88, 464, 749, 750) Open to the Internet"
+ec2_instance_port_ldap_exposed_to_internet,critical,ec2,EC2 instance does not allow ingress from the Internet to TCP ports 389 or 636 (LDAP/LDAPS),"EC2 Instance Has LDAP/LDAPS Ports (TCP 389, 636) Open to the Internet"
+ec2_instance_port_memcached_exposed_to_internet,critical,ec2,EC2 instance does not allow ingress from the Internet to TCP port 11211 (Memcached),EC2 Instance Has Memcached Port (TCP 11211) Open to the Internet
+ec2_instance_port_mongodb_exposed_to_internet,critical,ec2,EC2 instance does not allow ingress from the Internet to TCP ports 27017 or 27018 (MongoDB),"EC2 Instance Has MongoDB Ports (TCP 27017, 27018) Open to the Internet"
+ec2_instance_port_mysql_exposed_to_internet,critical,ec2,EC2 instance does not allow ingress from the Internet to TCP port 3306 (MySQL),EC2 Instance Has MySQL Port (TCP 3306) Open to the Internet
+ec2_instance_port_oracle_exposed_to_internet,critical,ec2,"EC2 instance does not allow ingress from the Internet to TCP ports 1521, 2483, or 2484 (Oracle)","EC2 Instance Has Oracle Ports (TCP 1521, 2483, 2484) Open to the Internet"
+ec2_instance_port_postgresql_exposed_to_internet,critical,ec2,EC2 instance does not allow ingress from the Internet to TCP port 5432 (PostgreSQL),EC2 Instance Has PostgreSQL Port (TCP 5432) Open to the Internet
+ec2_instance_port_rdp_exposed_to_internet,critical,ec2,EC2 instance does not allow ingress from the Internet to TCP port 3389 (RDP),EC2 Instance Has RDP Port (TCP 3389) Open to the Internet
+ec2_instance_port_redis_exposed_to_internet,critical,ec2,EC2 instance does not allow ingress from the Internet to TCP port 6379 (Redis),EC2 Instance Has Redis Port (TCP 6379) Open to the Internet
+ec2_instance_port_sqlserver_exposed_to_internet,critical,ec2,EC2 instance does not allow ingress from the Internet to TCP ports 1433 or 1434 (SQL Server),"EC2 Instance Has SQL Server Ports (TCP 1433, 1434) Open to the Internet"
+ec2_instance_port_ssh_exposed_to_internet,critical,ec2,EC2 instance does not allow ingress from the Internet to TCP port 22 (SSH),EC2 Instance Has SSH Port (TCP 22) Open to the Internet
+ec2_instance_port_telnet_exposed_to_internet,critical,ec2,EC2 instance does not allow ingress from the Internet to TCP port 23 (Telnet),EC2 Instance Has Telnet Port (TCP 23) Open to the Internet
+ec2_securitygroup_allow_ingress_from_internet_to_all_ports,critical,ec2,Security group does not have all ports open to the Internet,Security Group Has All Ports Open to the Internet
+ecr_repositories_not_publicly_accessible,critical,ecr,ECR repository is not publicly accessible,ECR Repository Is Publicly Accessible
+ecs_task_definitions_no_environment_secrets,critical,ecs,ECS task definition has no secrets in environment variables,ECS Task Definition Has Secrets in Environment Variables
+elasticbeanstalk_environment_php_platform_updated,critical,elasticbeanstalk,Elastic Beanstalk PHP environment runs a platform version with the fixed PHP release,Elastic Beanstalk PHP Environment Runs an Unsupported PHP Version
+glacier_vaults_policy_public_access,critical,glacier,S3 Glacier vault has no policy or its policy does not allow access to everyone,S3 Glacier Vault Policy Allows Access to Everyone
+glue_etl_jobs_no_secrets_in_arguments,critical,glue,Glue ETL job has no secrets in default arguments,Glue ETL Job Default Arguments Contain Secrets
+iam_aws_attached_policy_no_administrative_privileges,critical,iam,Attached AWS-managed IAM policy does not allow '*:*' administrative privileges,Attached AWS-Managed IAM Policy Allows Full '*:*' Administrative Access
+iam_inline_policy_no_administrative_privileges,critical,iam,Inline IAM policy does not allow '*:*' administrative privileges,Inline IAM Policy Allows Full '*:*' Administrative Access
+iam_no_root_access_key,critical,iam,Root account has no active access keys,Root Account Has Active Access Keys
+iam_root_hardware_mfa_enabled,critical,iam,Root account has a hardware MFA device enabled,Root Account Does Not Use a Hardware MFA Device
+iam_root_mfa_enabled,critical,iam,Root account has MFA enabled,Root Account Does Not Have MFA Enabled
+iam_user_administrator_access_policy,critical,iam,IAM user does not have AdministratorAccess policy attached,IAM User Has the AdministratorAccess Policy Attached
+inspector2_active_findings_kev_within_due_date,critical,inspector2,Inspector2 has no active findings for CISA Known Exploited Vulnerabilities past their remediation due date,Amazon Inspector Has CISA Known Exploited Vulnerabilities Past Their Due Date
+kafka_cluster_is_public,critical,kafka,Kafka cluster is not publicly accessible,MSK Kafka Cluster Is Publicly Accessible
+kafka_cluster_unrestricted_access_disabled,critical,kafka,Kafka cluster requires authentication,MSK Kafka Cluster Allows Unauthenticated Access
+kms_cmk_not_deleted_unintentionally,critical,kms,AWS KMS customer managed key is not scheduled for deletion,KMS Customer-Managed Key Is Scheduled for Deletion
+kms_key_not_publicly_accessible,critical,kms,Cloud KMS key does not grant access to allUsers or allAuthenticatedUsers,KMS Key Policy Allows Public Access
+neptune_cluster_public_snapshot,critical,neptune,NeptuneDB cluster snapshot is not publicly shared,Neptune Cluster Snapshot Is Public
+opensearch_service_domains_encryption_at_rest_enabled,critical,opensearch,Amazon OpenSearch Service domain has encryption at rest enabled,OpenSearch Domain Is Not Encrypted at Rest
+opensearch_service_domains_not_publicly_accessible,critical,opensearch,Amazon OpenSearch Service domain is not publicly accessible,OpenSearch Domain Is Publicly Accessible
+organizations_delegated_administrators,critical,organizations,AWS Organization has only trusted delegated administrators,AWS Organization Has Untrusted Delegated Administrators
+rds_instance_no_public_access,critical,rds,RDS instance is not publicly exposed to the Internet,RDS Instance Is Publicly Exposed to the Internet
+rds_snapshots_public_access,critical,rds,RDS snapshot is not publicly shared,RDS Snapshot Is Publicly Shared
+redshift_cluster_encrypted_at_rest,critical,redshift,Redshift cluster is encrypted at rest,Redshift Cluster Is Not Encrypted at Rest
+redshift_cluster_public_access,critical,redshift,Redshift cluster is not publicly exposed to the Internet,Redshift Cluster Is Publicly Exposed to the Internet
+s3_access_point_public_access_block,critical,s3,S3 access point has all Block Public Access settings enabled,S3 Access Point Does Not Have All Block Public Access Settings Enabled
+s3_bucket_policy_public_write_access,critical,s3,S3 bucket policy does not allow public write access,S3 Bucket Policy Allows Public Write Access
+s3_bucket_public_access,critical,s3,S3 bucket is not publicly accessible to Everyone or Authenticated Users,S3 Bucket Is Publicly Accessible
+s3_bucket_public_list_acl,critical,s3,S3 bucket is not publicly listable by Everyone or any authenticated AWS user,S3 Bucket Is Publicly Listable
+s3_bucket_public_write_acl,critical,s3,S3 bucket ACL does not grant write access to Everyone or any AWS customer,S3 Bucket ACL Allows Public Write Access
+sqs_queues_not_publicly_accessible,critical,sqs,SQS queue policy does not allow public access,SQS Queue Policy Allows Public Access
+stepfunctions_statemachine_no_secrets_in_definition,critical,stepfunctions,Step Functions state machine has no sensitive credentials in its definition,Step Functions State Machine Definition Contains Secrets
+acm_certificates_expiration_check,high,acm,ACM certificate expires in more than the configured threshold of days,ACM Certificate Has Expired or Expires Within the Configured Threshold
+acm_certificates_with_secure_key_algorithms,high,acm,ACM certificate uses a secure key algorithm,ACM Certificate Uses an Insecure Key Algorithm
+amplify_app_no_secrets_in_environment,high,amplify,Amplify app has no sensitive credentials in environment variables or build settings,Amplify App Has Secrets in Environment Variables or Build Settings
+apigateway_restapi_no_secrets_in_stage_variables,high,apigateway,API Gateway REST API stage variables should not contain secrets,API Gateway REST API Stage Variables Contain Secrets
+appsync_graphql_api_no_api_key_authentication,high,appsync,AWS AppSync GraphQL API does not use API key authentication,AppSync GraphQL API Uses API Key Authentication
+autoscaling_group_launch_configuration_no_public_ip,high,autoscaling,Auto Scaling group associated launch configuration does not assign a public IP address,Auto Scaling Launch Configuration Assigns Public IP Addresses
+autoscaling_group_launch_configuration_requires_imdsv2,high,autoscaling,Auto Scaling group enforces IMDSv2 or disables the instance metadata service,Auto Scaling Group Allows IMDSv1 (IMDSv2 Not Required)
+awslambda_function_url_public,high,awslambda,Lambda function URL is not publicly accessible,Lambda Function URL Is Publicly Accessible
+awslambda_function_using_cross_account_layers,high,awslambda,Lambda function does not use cross-account layers,Lambda Function Uses Cross-Account Layers
+awslambda_layer_no_secrets_in_content,high,awslambda,Lambda layer content contains no hardcoded secrets,Lambda Layer Contains Hardcoded Secrets
+batch_job_definition_no_secrets,high,batch,AWS Batch job definitions have no secrets in environment variables or command parameters,AWS Batch Job Definition Contains Secrets
+bedrock_agent_guardrail_enabled,high,bedrock,Amazon Bedrock agent uses a guardrail to protect agent sessions,Bedrock Agent Does Not Use a Guardrail
+bedrock_agent_role_least_privilege,high,bedrock,Amazon Bedrock agent execution role follows least privilege,Bedrock Agent Execution Role Is Over-Privileged
+bedrock_agent_role_not_shared_across_agents,high,bedrock,Bedrock Agent has a dedicated execution role,Bedrock Agent Shares Its Execution Role With Other Agents
+bedrock_api_key_no_administrative_privileges,high,bedrock,"Amazon Bedrock API key does not have administrative privileges, privilege escalation paths, or full Bedrock service access","Bedrock API Key Has Administrative, Privilege Escalation or Full Bedrock Access"
+bedrock_api_key_no_long_term_credentials,high,bedrock,Amazon Bedrock long-term API key has expired,Bedrock Long-Term API Key Is Still Active
+bedrock_flow_guardrail_enabled,high,bedrock,Amazon Bedrock Flow applies a guardrail to applicable prompt nodes,Bedrock Flow Has Prompt Nodes Without a Guardrail
+bedrock_full_access_policy_attached,high,bedrock,IAM role does not have AmazonBedrockFullAccess managed policy attached,IAM Role Has the AmazonBedrockFullAccess Policy Attached
+bedrock_guardrail_contextual_grounding_filter_enabled,high,bedrock,Bedrock guardrail blocks ungrounded and irrelevant model responses,Bedrock Guardrail Does Not Fully Block Ungrounded and Irrelevant Responses
+bedrock_guardrail_iam_condition_enforcement_enabled,high,bedrock,IAM policy allowing Bedrock model invocation requires a guardrail through the bedrock:GuardrailIdentifier condition key,IAM Policy Allows Bedrock Model Invocation Without Requiring a Guardrail
+bedrock_guardrail_prompt_attack_filter_enabled,high,bedrock,Amazon Bedrock guardrail has prompt attack filter strength set to HIGH,Bedrock Guardrail Prompt Attack Filter Is Off or Not Set to HIGH
+bedrock_guardrail_sensitive_information_filter_enabled,high,bedrock,Amazon Bedrock guardrail blocks or masks sensitive information,Bedrock Guardrail Does Not Block or Mask Sensitive Information
+bedrock_guardrail_sensitive_information_filter_enforced,high,bedrock,Amazon Bedrock guardrail sensitive information filter acts on the output path,Bedrock Guardrail Sensitive Information Filter Does Not Act on Model Output
+bedrock_imported_model_encrypted_with_cmk,high,bedrock,Bedrock imported model is encrypted with a customer-managed KMS key,Bedrock Imported Model Is Not Encrypted With a Customer-Managed KMS Key
+bedrock_knowledge_base_encrypted_with_cmk,high,bedrock,Bedrock knowledge base data source is encrypted with a customer-managed KMS key,Bedrock Knowledge Base Data Source Is Not Encrypted With a Customer-Managed KMS Key
+bedrock_model_invocation_job_output_encrypted_with_cmk,high,bedrock,Bedrock model invocation job output is encrypted with a customer-managed KMS key,Bedrock Model Invocation Job Output Is Not Encrypted With a Customer-Managed KMS Key
+bedrock_model_invocation_logs_encryption_enabled,high,bedrock,Amazon Bedrock model invocation logs are encrypted in the S3 bucket and KMS-encrypted in the CloudWatch log group,Bedrock Model Invocation Logs Are Not Fully Encrypted in S3 and CloudWatch Logs
+bedrockagentcore_full_access_policy_attached,high,bedrockagentcore,IAM role does not have the AWS-managed Bedrock AgentCore full access policies attached,IAM Role Has Bedrock AgentCore Full Access Policies Attached
+bedrockagentcore_payments_process_payment_role_separation,high,bedrockagentcore,IAM role does not both open and execute Bedrock AgentCore payments,IAM Role Can Both Create and Process Bedrock AgentCore Payments
+cloudformation_stack_cdktoolkit_bootstrap_version,high,cloudformation,CDKToolkit CloudFormation stack has Bootstrap version 21 or higher,CDKToolkit CloudFormation Stack Bootstrap Version Is Lower Than 21
+cloudfront_distributions_default_root_object,high,cloudfront,CloudFront distribution has a default root object configured,CloudFront Distribution Has No Default Root Object
+cloudfront_distributions_s3_origin_non_existent_bucket,high,cloudfront,CloudFront distribution S3 origins reference existing buckets,CloudFront Distribution Uses Non-Existent S3 Buckets as Origins
+cloudtrail_multi_region_enabled,high,cloudtrail,Region has at least one CloudTrail trail logging,CloudTrail Logging Is Not Enabled Across All AWS Regions
+cloudwatch_alarm_actions_alarm_state_configured,high,cloudwatch,CloudWatch metric alarm has actions configured for the ALARM state,CloudWatch Alarm Has No Actions for the ALARM State
+cloudwatch_alarm_actions_enabled,high,cloudwatch,CloudWatch metric alarm has actions enabled,CloudWatch Alarm Actions Are Disabled
+cloudwatch_log_group_data_protection_policy_configured,high,cloudwatch,CloudWatch Log Groups have a data protection policy configured,CloudWatch Log Group Has No Data Protection Policy
+cloudwatch_log_group_not_publicly_accessible,high,cloudwatch,CloudWatch Log Group is not publicly accessible,CloudWatch Log Group Is Publicly Accessible
+codebuild_project_not_publicly_accessible,high,codebuild,CodeBuild project visibility is private,CodeBuild Project Is Public
+codebuild_project_uses_allowed_github_organizations,high,codebuild,CodeBuild project using GitHub uses an allowed GitHub organization,CodeBuild Project Uses a GitHub Organization That Is Not Allowed
+codebuild_project_webhook_filters_use_anchored_patterns,high,codebuild,CodeBuild project webhook filters use anchored regex patterns,CodeBuild Project Webhook Filters Use Unanchored Regex Patterns
+codecommit_repository_no_secrets,high,codecommit,CodeCommit repository has no secrets in its default branch,CodeCommit Repository Has Secrets in Its Default Branch
+config_delegated_admin_and_org_aggregator_all_regions,high,config,AWS Config has a delegated administrator and an organization aggregator covering all AWS regions,AWS Config Is Missing a Delegated Administrator or Organization Aggregator for All Regions
+datapipeline_pipeline_no_secrets_in_definition,high,datapipeline,Data Pipeline definition has no sensitive credentials,Data Pipeline Definition Contains Secrets
+datasync_task_logging_enabled,high,datasync,DataSync task has CloudWatch Logs log group configured for logging,DataSync Task Has No CloudWatch Logging
+dms_endpoint_ssl_enabled,high,dms,DMS endpoint has SSL enabled,DMS Endpoint Does Not Use SSL
+ec2_confidential_workload_host_imdsv2_not_enforced,high,ec2,Confidential-workload host enforces IMDSv2,Confidential-Workload Host Does Not Enforce IMDSv2
+ec2_confidential_workload_host_unrestricted_ingress,high,ec2,Confidential-workload host does not expose non-standard ports to the internet,Confidential-Workload Host Exposes Non-Standard Ports to the Internet
+ec2_ebs_default_encryption,high,ec2,EBS default encryption is enabled,EBS Default Encryption Is Not Enabled
+ec2_ebs_snapshot_account_block_public_access,high,ec2,All EBS snapshots have public access blocked,EBS Snapshot Block Public Access Is Off or Covers Only New Snapshots
+ec2_ebs_snapshots_encrypted,high,ec2,EBS snapshot is encrypted,EBS Snapshot Is Not Encrypted
+ec2_ebs_volume_encryption,high,ec2,EBS volume is encrypted,EBS Volume Is Not Encrypted
+ec2_ebs_volume_snapshots_exists,high,ec2,EBS volume has at least one snapshot,EBS Volume Has No Snapshots
+ec2_instance_account_imdsv2_enabled,high,ec2,IMDSv2 is required by default for EC2 instances at the account level,IMDSv2 Is Not Required by Default for EC2 Instances in the Account
+ec2_instance_imdsv2_enabled,high,ec2,EC2 instance requires IMDSv2 or has the instance metadata service disabled,EC2 Instance Allows IMDSv1 (IMDSv2 Not Required)
+ec2_instance_internet_facing_with_instance_profile,high,ec2,EC2 instance is not internet-facing with an instance profile attached,Internet-Facing EC2 Instance Has an Instance Profile Attached
+ec2_instance_secrets_user_data,high,ec2,EC2 instance user data contains no secrets,EC2 Instance User Data Contains Secrets
+ec2_launch_template_imdsv2_required,high,ec2,EC2 launch template has IMDSv2 enabled and required or instance metadata service disabled,EC2 Launch Template Allows IMDSv1 (IMDSv2 Not Required)
+ec2_launch_template_no_public_ip,high,ec2,Amazon EC2 launch template has no public IP addresses configured on network interfaces,EC2 Launch Template Assigns Public IP Addresses
+ec2_launch_template_no_secrets,high,ec2,EC2 launch template user data contains no secrets in any version,EC2 Launch Template User Data Contains Secrets
+ec2_networkacl_allow_ingress_any_port,high,ec2,Network ACL does not allow ingress from 0.0.0.0/0 to any port,Network ACL Allows Ingress From the Internet to All Ports
+ec2_securitygroup_allow_ingress_from_internet_to_any_port,high,ec2,"Security group has no 0.0.0.0/0 or ::/0 ingress to any port, or is attached only to allowed interface types or instance owners",Security Group Has at Least One Port Open to the Internet
+ec2_securitygroup_allow_ingress_from_internet_to_high_risk_tcp_ports,high,ec2,Security group does not allow ingress from 0.0.0.0/0 or ::/0 to high-risk TCP ports,Security Group Allows High-Risk TCP Ports From the Internet
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_22,high,ec2,Security group does not allow ingress from 0.0.0.0/0 or ::/0 to TCP port 22 (SSH),Security Group Allows SSH (Port 22) From the Internet
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_3389,high,ec2,Security group does not allow ingress from the Internet to TCP port 3389 (RDP),Security Group Allows RDP (Port 3389) From the Internet
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_cassandra_7199_9160_8888,high,ec2,"Security group does not allow ingress from 0.0.0.0/0 or ::/0 to Cassandra TCP ports 7199, 9160, or 8888","Security Group Allows Cassandra Ports (7199, 9160, 8888) From the Internet"
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_elasticsearch_kibana_9200_9300_5601,high,ec2,"Security group does not allow ingress from 0.0.0.0/0 or ::/0 to Elasticsearch/Kibana TCP ports 9200, 9300, and 5601","Security Group Allows Elasticsearch/Kibana Ports (9200, 9300, 5601) From the Internet"
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_ftp_20_21,high,ec2,Security group does not allow ingress from 0.0.0.0/0 or ::/0 to FTP ports 20 or 21,"Security Group Allows FTP Ports (20, 21) From the Internet"
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_kafka_9092,high,ec2,Security group does not allow ingress from 0.0.0.0/0 or ::/0 to TCP port 9092 (Kafka),Security Group Allows Kafka (Port 9092) From the Internet
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_memcached_11211,high,ec2,Security group does not allow ingress from 0.0.0.0/0 or ::/0 to Memcached TCP port 11211,Security Group Allows Memcached (Port 11211) From the Internet
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_mongodb_27017_27018,high,ec2,Security group does not allow ingress from 0.0.0.0/0 or ::/0 to MongoDB TCP ports 27017 and 27018,"Security Group Allows MongoDB Ports (27017, 27018) From the Internet"
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_mysql_3306,high,ec2,Security group does not allow ingress from 0.0.0.0/0 or ::/0 to MySQL port 3306,Security Group Allows MySQL (Port 3306) From the Internet
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_oracle_1521_2483,high,ec2,Security group does not allow ingress from 0.0.0.0/0 or ::/0 to Oracle TCP ports 1521 or 2483,"Security Group Allows Oracle Ports (1521, 2483) From the Internet"
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_postgres_5432,high,ec2,Security group does not allow ingress from 0.0.0.0/0 or ::/0 to Postgres TCP port 5432,Security Group Allows PostgreSQL (Port 5432) From the Internet
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_redis_6379,high,ec2,Security group does not allow ingress from 0.0.0.0/0 or ::/0 to Redis TCP port 6379,Security Group Allows Redis (Port 6379) From the Internet
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_sql_server_1433_1434,high,ec2,Security group does not allow ingress from 0.0.0.0/0 or ::/0 to Microsoft SQL Server ports 1433 and 1434,"Security Group Allows SQL Server Ports (1433, 1434) From the Internet"
+ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_telnet_23,high,ec2,Security group does not allow ingress from the Internet to TCP port 23 (Telnet),Security Group Allows Telnet (Port 23) From the Internet
+ec2_securitygroup_allow_wide_open_public_ipv4,high,ec2,Security group has no ingress or egress rules with public IPv4 CIDR ranges from /1 to /23,Security Group Has Rules With Wide-Open Public IPv4 Ranges (/1 to /23)
+ec2_securitygroup_default_restrict_traffic,high,ec2,VPC default security group has no inbound or outbound rules,VPC Default Security Group Allows Traffic
+ec2_transitgateway_auto_accept_vpc_attachments,high,ec2,Amazon EC2 Transit Gateway does not automatically accept shared VPC attachments,Transit Gateway Automatically Accepts Shared VPC Attachments
+ecr_repository_image_no_secrets,high,ecr,ECR repository image contains no hardcoded secrets,ECR Repository Image Contains Hardcoded Secrets
+ecs_service_no_assign_public_ip,high,ecs,ECS service does not have automatic public IP assignment,ECS Service Automatically Assigns Public IP Addresses
+ecs_task_definitions_containers_readonly_access,high,ecs,ECS task definition has all containers with read-only root filesystems,ECS Task Definition Has Containers With Writable Root Filesystems
+ecs_task_definitions_host_namespace_not_shared,high,ecs,ECS task definition does not share the host's process namespace with its containers,ECS Task Definition Shares the Host Process Namespace
+ecs_task_definitions_host_networking_mode_users,high,ecs,"Amazon ECS task definition does not use host network mode, or non-privileged containers specify a non-root user",ECS Task Definition Uses Host Network Mode With Containers Running as Root
+ecs_task_definitions_logging_enabled,high,ecs,ECS task definition has logging configured for all containers,ECS Task Definition Has Containers Without Logging
+ecs_task_definitions_no_privileged_containers,high,ecs,ECS task definition has no privileged containers,ECS Task Definition Has Privileged Containers
+ecs_task_set_no_assign_public_ip,high,ecs,ECS task set does not automatically assign a public IP address,ECS Task Set Automatically Assigns Public IP Addresses
+eks_cluster_deletion_protection_enabled,high,eks,EKS cluster has deletion protection enabled,EKS Cluster Has Deletion Protection Disabled
+eks_cluster_network_policy_enabled,high,eks,EKS cluster has network policy enabled,EKS Cluster Has No Network Policy
+eks_cluster_not_publicly_accessible,high,eks,EKS cluster endpoint restricts public access from the internet,EKS Cluster Endpoint Is Publicly Accessible
+eks_cluster_private_nodes_enabled,high,eks,EKS cluster has private endpoint access enabled,EKS Cluster Private Endpoint Access Is Disabled
+eks_cluster_uses_a_supported_version,high,eks,EKS cluster uses a supported Kubernetes version,EKS Cluster Uses an Unsupported Kubernetes Version
+elasticache_redis_cluster_auto_minor_version_upgrades,high,elasticache,ElastiCache Redis cache cluster has automatic minor version upgrades enabled,ElastiCache Redis Cluster Has Auto Minor Version Upgrades Disabled
+elasticache_redis_cluster_backup_enabled,high,elasticache,ElastiCache Redis cache cluster has automated snapshot backups enabled with retention of at least 7 days,ElastiCache Redis Cluster Backups Are Disabled or Kept Less Than 7 Days
+elasticbeanstalk_environment_cloudwatch_logging_enabled,high,elasticbeanstalk,Elastic Beanstalk environment streams logs to CloudWatch Logs,Elastic Beanstalk Environment Does Not Stream Logs to CloudWatch
+elasticbeanstalk_environment_managed_updates_enabled,high,elasticbeanstalk,Elastic Beanstalk environment has managed platform updates enabled,Elastic Beanstalk Environment Has Managed Platform Updates Disabled
+elasticbeanstalk_environment_no_secrets_in_configuration,high,elasticbeanstalk,Elastic Beanstalk environment configuration has no hardcoded secrets,Elastic Beanstalk Environment Configuration Contains Secrets
+emr_cluster_account_public_block_enabled,high,emr,EMR account has Block Public Access enabled,EMR Block Public Access Is Disabled for the Account
+eventbridge_bus_cross_account_access,high,eventbridge,AWS EventBridge event bus does not allow cross-account access,EventBridge Event Bus Allows Cross-Account Access
+eventbridge_bus_exposed,high,eventbridge,AWS EventBridge event bus policy does not allow public access,EventBridge Event Bus Policy Allows Public Access
+eventbridge_schema_registry_cross_account_access,high,eventbridge,AWS EventBridge schema registry does not allow cross-account access,EventBridge Schema Registry Allows Cross-Account Access
+glue_catalog_connection_no_secrets,high,glue,Glue Data Catalog connection has no secrets in connection properties,Glue Data Catalog Connection Contains Secrets
+glue_data_catalogs_connection_passwords_encryption_enabled,high,glue,Glue data catalog connection password is encrypted with a KMS key,Glue Data Catalog Connection Passwords Are Not Encrypted With KMS
+glue_data_catalogs_not_publicly_accessible,high,glue,Glue Data Catalog is not publicly accessible via its resource policy,Glue Data Catalog Resource Policy Allows Public Access
+glue_database_connections_ssl_enabled,high,glue,Glue connection has SSL enabled,Glue Connection Has SSL Disabled
+glue_etl_jobs_amazon_s3_encryption_enabled,high,glue,Glue job has S3 encryption enabled,Glue Job S3 Data Is Not Encrypted
+guardduty_ai_protection_enabled,high,guardduty,GuardDuty detector has AI Protection enabled,GuardDuty AI Protection Is Disabled
+guardduty_delegated_admin_enabled_all_regions,high,guardduty,GuardDuty has delegated admin configured and is enabled in all regions with organization auto-enable,GuardDuty Lacks a Delegated Admin or Organization Auto-Enable in Some Regions
+guardduty_ec2_malware_protection_enabled,high,guardduty,GuardDuty detector has Malware Protection for EC2 enabled,GuardDuty Malware Protection for EC2 Is Disabled
+guardduty_eks_audit_log_enabled,high,guardduty,GuardDuty detector has EKS Audit Log Monitoring enabled,GuardDuty EKS Audit Log Monitoring Is Disabled
+guardduty_is_enabled,high,guardduty,GuardDuty detector is enabled and not suspended,GuardDuty Is Not Enabled or Is Suspended
+guardduty_lambda_protection_enabled,high,guardduty,GuardDuty detector has Lambda Protection enabled,GuardDuty Lambda Protection Is Disabled
+guardduty_no_high_severity_findings,high,guardduty,GuardDuty detector has no high severity findings,GuardDuty Has High Severity Findings
+guardduty_rds_protection_enabled,high,guardduty,GuardDuty detector has RDS Protection enabled,GuardDuty RDS Protection Is Disabled
+guardduty_runtime_monitoring_enabled,high,guardduty,GuardDuty detector has Runtime Monitoring enabled,GuardDuty Runtime Monitoring Is Disabled
+guardduty_s3_protection_enabled,high,guardduty,GuardDuty detector has S3 Protection enabled,GuardDuty S3 Protection Is Disabled
+iam_administrator_access_with_mfa,high,iam,IAM group members granted AdministratorAccess have MFA enabled,IAM User With AdministratorAccess Has MFA Disabled
+iam_avoid_root_usage,high,iam,AWS account root user has not been used in the last day,AWS Root User Was Used in the Last Day
+iam_customer_attached_policy_no_administrative_privileges,high,iam,Attached IAM customer-managed policy does not allow '*:*' administrative privileges,Attached Customer-Managed IAM Policy Allows Full '*:*' Administrative Access
+iam_group_administrator_access_policy,high,iam,IAM group does not have AdministratorAccess policy attached,IAM Group Has the AdministratorAccess Policy Attached
+iam_inline_policy_allows_privilege_escalation,high,iam,IAM inline policy does not allow privilege escalation,Inline IAM Policy Allows Privilege Escalation
+iam_inline_policy_no_full_access_to_cloudtrail,high,iam,Inline IAM policy does not allow 'cloudtrail:*' privileges,Inline IAM Policy Allows Full CloudTrail Access (cloudtrail:*)
+iam_no_custom_policy_permissive_role_assumption,high,iam,Custom IAM policy does not allow STS role assumption on wildcard resources,Custom IAM Policy Allows STS Role Assumption on Wildcard Resources
+iam_no_expired_server_certificates_stored,high,iam,IAM server certificate is not expired,IAM Server Certificate Has Expired
+iam_policy_allows_privilege_escalation,high,iam,Customer managed IAM policy does not allow actions that can lead to privilege escalation,Customer-Managed IAM Policy Allows Privilege Escalation
+iam_policy_no_agentcore_workload_access_token_wildcard,high,iam,Custom IAM policy scopes Bedrock AgentCore workload access token retrieval to workload identity ARNs,Custom IAM Policy Allows Unscoped Bedrock AgentCore Workload Access Token Retrieval
+iam_policy_passrole_to_bedrock_agentcore_restricted,high,iam,Custom IAM policy restricts iam:PassRole to Bedrock AgentCore to specific roles,Custom IAM Policy Allows Unrestricted iam:PassRole to Bedrock AgentCore
+iam_role_administratoraccess_policy,high,iam,IAM role does not have AdministratorAccess policy attached,IAM Role Has the AdministratorAccess Policy Attached
+iam_role_cross_account_readonlyaccess_policy,high,iam,IAM role does not grant ReadOnlyAccess to external AWS accounts,IAM Role Grants ReadOnlyAccess to External AWS Accounts
+iam_role_cross_service_confused_deputy_prevention,high,iam,IAM service role prevents cross-service confused deputy attack,IAM Service Role Is Exposed to Cross-Service Confused Deputy Attacks
+iam_role_github_oidc_trust_subject_restricted,high,iam,IAM role trusting GitHub Actions OIDC restricts subjects to specific repository owners,IAM Role Trusts GitHub Actions OIDC Without Restricting Repository Owners
+iam_root_credentials_management_enabled,high,iam,AWS Organization has centralized root credentials management enabled,AWS Organization Has Centralized Root Credentials Management Disabled
+iam_user_hardware_mfa_enabled,high,iam,IAM user has hardware MFA enabled,IAM User Does Not Use a Hardware MFA Device
+iam_user_mfa_enabled_console_access,high,iam,IAM user has MFA enabled for console access or no console password is set,IAM User Can Sign In to the Console Without MFA
+iam_user_with_temporary_credentials,high,iam,IAM user does not use long-lived credentials to access services other than IAM or STS,IAM User Uses Long-Lived Credentials for Services Other Than IAM or STS
+inspector2_active_findings_exist,high,inspector2,Inspector2 is enabled with no active findings,Amazon Inspector Has Active Findings
+inspector2_active_findings_no_known_exploited_vulnerabilities,high,inspector2,Inspector2 has no active findings for CISA Known Exploited Vulnerabilities,Amazon Inspector Has Findings for CISA Known Exploited Vulnerabilities
+kafka_cluster_in_transit_encryption_enabled,high,kafka,Kafka cluster has encryption in transit enabled,MSK Kafka Cluster Is Not Encrypted in Transit
+kafka_cluster_mutual_tls_authentication_enabled,high,kafka,Kafka cluster has TLS authentication enabled,MSK Kafka Cluster Has Mutual TLS Authentication Disabled
+kafka_connector_in_transit_encryption_enabled,high,kafka,MSK Connect connector has encryption in transit enabled,MSK Connect Connector Is Not Encrypted in Transit
+kinesis_stream_encrypted_at_rest,high,kinesis,Kinesis stream is encrypted at rest with KMS,Kinesis Stream Is Not Encrypted at Rest
+kms_cmk_rotation_enabled,high,kms,KMS customer-managed symmetric CMK has automatic rotation enabled,KMS Customer-Managed Key Has Automatic Rotation Disabled
+kms_key_enclave_attestation_bypassable_path,high,kms,KMS enclave key has no authorization path that bypasses attestation,KMS Enclave Key Has an Authorization Path That Bypasses Attestation
+kms_key_enclave_attestation_not_enforced,high,kms,KMS enclave key requires kms:RecipientAttestation conditions on sensitive actions,KMS Enclave Key Allows Sensitive Actions Without kms:RecipientAttestation
+kms_key_enclave_debug_attestation_detected,high,kms,No Nitro Enclave debug-mode attestation observed against this KMS key,KMS Key Received a Nitro Enclave Debug-Mode Attestation
+lightsail_database_public,high,lightsail,Lightsail database public access disabled,Lightsail Database Is Publicly Accessible
+lightsail_instance_php_blueprint_updated,high,lightsail,Lightsail instance created from a PHP blueprint runs a fixed PHP release,Lightsail PHP Blueprint Instance May Run an Unpatched PHP Release
+lightsail_instance_public,high,lightsail,Lightsail instance has no publicly accessible ports,Lightsail Instance Has Publicly Accessible Ports
+macie_automated_sensitive_data_discovery_enabled,high,macie,Macie automated sensitive data discovery is enabled,Macie Automated Sensitive Data Discovery Is Disabled
+mq_broker_not_publicly_accessible,high,mq,Amazon MQ broker is not publicly accessible,Amazon MQ Broker Is Publicly Accessible
+neptune_cluster_storage_encrypted,high,neptune,Neptune cluster storage is encrypted at rest,Neptune Cluster Storage Is Not Encrypted at Rest
+networkfirewall_logging_enabled,high,networkfirewall,Network Firewall has logging enabled,Network Firewall Logging Is Disabled
+networkfirewall_multi_az,high,networkfirewall,Network Firewall firewall is deployed across multiple Availability Zones,Network Firewall Is Not Deployed Across Multiple Availability Zones
+networkfirewall_policy_default_action_fragmented_packets,high,networkfirewall,Network Firewall policy drops or forwards fragmented packets by default,Network Firewall Policy Does Not Drop or Forward Fragmented Packets by Default
+networkfirewall_policy_default_action_full_packets,high,networkfirewall,Network Firewall firewall policy default stateless action for full packets is drop or forward,Network Firewall Policy Does Not Drop or Forward Full Packets by Default
+networkfirewall_policy_rule_group_associated,high,networkfirewall,Network Firewall policy has at least one rule group associated,Network Firewall Policy Has No Rule Groups
+oam_sink_not_publicly_accessible,high,oam,Observability Access Manager sink does not allow any AWS account to link to it,Observability Access Manager Sink Allows Any AWS Account to Link
+opensearch_service_domains_access_control_enabled,high,opensearch,Amazon OpenSearch Service domain has fine-grained access control enabled,OpenSearch Domain Has Fine-Grained Access Control Disabled
+opensearch_service_domains_audit_logging_enabled,high,opensearch,Amazon OpenSearch Service domain has audit logging enabled,OpenSearch Domain Audit Logging Is Disabled
+opensearch_service_domains_https_communications_enforced,high,opensearch,OpenSearch domain has HTTPS enforcement enabled,OpenSearch Domain Does Not Enforce HTTPS
+opensearch_service_domains_node_to_node_encryption_enabled,high,opensearch,Amazon OpenSearch Service domain has node-to-node encryption enabled,OpenSearch Domain Has Node-to-Node Encryption Disabled
+opensearch_service_domains_updated_to_the_latest_service_software_version,high,opensearch,Amazon OpenSearch Service domain is updated to the latest service software version,OpenSearch Domain Is Not on the Latest Service Software Version
+organizations_scp_check_deny_regions,high,organizations,AWS Organization restricts operations to only the configured AWS Regions with SCP policies,AWS Organization SCPs Do Not Restrict Operations to Allowed Regions
+organizations_security_services_delegated_admin_not_management_account,high,organizations,AWS Organization security services are administered from a delegated administrator account and not from the management account,AWS Organization Security Services Are Administered From the Management Account
+rds_cluster_protected_by_backup_plan,high,rds,RDS cluster is protected by an AWS Backup plan,RDS Cluster Is Not Protected by an AWS Backup Plan
+rds_cluster_storage_encrypted,high,rds,RDS cluster storage is encrypted,RDS Cluster Storage Is Not Encrypted
+rds_instance_certificate_expiration,high,rds,RDS instance SSL/TLS certificate has more than 3 months of validity remaining,RDS Instance SSL/TLS Certificate Has Expired or Expires Within 3 Months
+rds_instance_deprecated_engine_version,high,rds,RDS instance uses a supported engine version,RDS Instance Uses a Deprecated Engine Version
+rds_instance_inside_vpc,high,rds,RDS instance is deployed in a VPC,RDS Instance Is Not Deployed in a VPC
+rds_instance_protected_by_backup_plan,high,rds,RDS instance is protected by an AWS Backup plan,RDS Instance Is Not Protected by an AWS Backup Plan
+rds_instance_storage_encrypted,high,rds,RDS DB instance storage is encrypted at rest,RDS Instance Storage Is Not Encrypted at Rest
+rds_instance_transport_encrypted,high,rds,RDS instance or cluster enforces SSL/TLS encryption for client connections,RDS Instance or Cluster Does Not Enforce SSL/TLS for Client Connections
+rds_snapshots_encrypted,high,rds,RDS DB instance snapshot or DB cluster snapshot is encrypted,RDS Snapshot Is Not Encrypted
+redshift_cluster_automated_snapshot,high,redshift,Redshift cluster has automated snapshots enabled,Redshift Cluster Has Automated Snapshots Disabled
+redshift_cluster_in_transit_encryption_enabled,high,redshift,Redshift cluster is encrypted in transit,Redshift Cluster Is Not Encrypted in Transit
+route53_dangling_ip_subdomain_takeover,high,route53,Route53 record does not point to a dangling AWS resource,Route 53 Record Points to a Dangling Resource (Subdomain Takeover Risk)
+route53_domains_transferlock_enabled,high,route53,Route 53 domain has Transfer Lock enabled,Route 53 Domain Has Transfer Lock Disabled
+s3_account_level_public_access_blocks,high,s3,S3 account-level Block Public Access ignores public ACLs and restricts public buckets,S3 Account-Level Block Public Access Is Not Configured
+s3_bucket_cross_account_access,high,s3,S3 bucket policy does not allow cross-account access,S3 Bucket Policy Allows Cross-Account Access
+s3_bucket_level_public_access_block,high,s3,S3 bucket has Block Public Access with IgnorePublicAcls and RestrictPublicBuckets enabled at bucket or account level,S3 Bucket Block Public Access Is Not Configured
+s3_bucket_shadow_resource_vulnerability,high,s3,S3 bucket is not a known shadow resource owned by another account,S3 Bucket Is a Known Shadow Resource Owned by Another Account
+s3_multi_region_access_point_public_access_block,high,s3,S3 Multi-Region Access Point has all Block Public Access settings enabled,S3 Multi-Region Access Point Does Not Have All Block Public Access Settings Enabled
+sagemaker_feature_group_offline_store_encrypted_with_cmk,high,sagemaker,SageMaker Feature Group offline store is encrypted with a customer-managed KMS key,SageMaker Feature Group Offline Store Is Not Encrypted With a Customer-Managed KMS Key
+sagemaker_full_access_policy_attached,high,sagemaker,IAM role does not have AmazonSageMakerFullAccess managed policy attached,IAM Role Has the AmazonSageMakerFullAccess Policy Attached
+sagemaker_models_network_isolation_enabled,high,sagemaker,Amazon SageMaker model has network isolation enabled,SageMaker Model Has Network Isolation Disabled
+sagemaker_notebook_instance_encryption_enabled,high,sagemaker,SageMaker notebook instance is encrypted with a KMS key,SageMaker Notebook Instance Is Not Encrypted With a KMS Key
+sagemaker_notebook_instance_no_secrets,high,sagemaker,SageMaker notebook instance lifecycle configuration contains no hardcoded secrets,SageMaker Notebook Lifecycle Configuration Contains Secrets
+sagemaker_notebook_instance_vpc_settings_configured,high,sagemaker,Amazon SageMaker notebook instance has VPC settings configured,SageMaker Notebook Instance Has No VPC Settings
+sagemaker_notebook_instance_without_direct_internet_access_configured,high,sagemaker,Amazon SageMaker notebook instance has direct internet access disabled,SageMaker Notebook Instance Has Direct Internet Access Enabled
+sagemaker_training_jobs_network_isolation_enabled,high,sagemaker,Amazon SageMaker training job has network isolation enabled,SageMaker Training Job Has Network Isolation Disabled
+sagemaker_training_jobs_volume_and_output_encryption_enabled,high,sagemaker,Amazon SageMaker training job volume has KMS encryption enabled,SageMaker Training Job Volume Is Not Encrypted With KMS
+sagemaker_training_jobs_vpc_settings_configured,high,sagemaker,Amazon SageMaker training job has VPC configuration enabled,SageMaker Training Job Has No VPC Configuration
+secretsmanager_automatic_rotation_enabled,high,secretsmanager,Secrets Manager secret has rotation enabled,Secrets Manager Secret Has Rotation Disabled
+secretsmanager_has_restrictive_resource_policy,high,secretsmanager,Secrets Manager secret has a restrictive resource-based policy,Secrets Manager Secret Resource Policy Is Not Restrictive Enough
+secretsmanager_not_publicly_accessible,high,secretsmanager,Secrets Manager secret resource policy does not allow public access,Secrets Manager Secret Policy Allows Public Access
+securityhub_delegated_admin_enabled_all_regions,high,securityhub,Security Hub has delegated admin configured and is enabled in all regions with organization auto-enable,Security Hub Lacks a Delegated Admin or Organization Auto-Enable in Some Regions
+securityhub_enabled,high,securityhub,Security Hub is enabled with standards or integrations configured,Security Hub Is Not Enabled or Has No Standards or Integrations
+servicecatalog_portfolio_shared_within_organization_only,high,servicecatalog,Service Catalog portfolio is shared only within the AWS Organization,Service Catalog Portfolio Is Shared Outside the AWS Organization
+ses_identity_not_publicly_accessible,high,ses,SES identity resource policy does not allow public access,SES Identity Policy Allows Public Access
+sns_subscription_not_using_http_endpoints,high,sns,SNS subscription uses an HTTPS endpoint,SNS Subscription Uses an Unencrypted HTTP Endpoint
+sns_topics_kms_encryption_at_rest_enabled,high,sns,SNS topic is encrypted at rest with KMS,SNS Topic Is Not Encrypted at Rest With KMS
+sns_topics_not_publicly_accessible,high,sns,SNS topic is not publicly accessible,SNS Topic Is Publicly Accessible
+ssm_document_secrets,high,ssm,SSM document contains no secrets,SSM Document Contains Secrets
+ssm_documents_set_as_public,high,ssm,SSM document is not public and shared only with trusted AWS accounts,SSM Document Is Public or Shared With Untrusted Accounts
+ssm_managed_compliant_patching,high,ssm,EC2 managed instance is compliant with Systems Manager patching requirements,EC2 Managed Instance Is Not Compliant With Patching Requirements
+transfer_server_in_transit_encryption_enabled,high,transfer,Transfer Family server has encryption in transit enabled,Transfer Family Server Is Not Encrypted in Transit
+vpc_endpoint_connections_trust_boundaries,high,vpc,VPC endpoint policy allows access only from trusted AWS accounts,VPC Endpoint Policy Allows Access From Untrusted Accounts
+vpc_endpoint_services_allowed_principals_trust_boundaries,high,vpc,VPC endpoint service allows only trusted principals or none,VPC Endpoint Service Allows Untrusted or Wildcard Principals
+vpc_subnet_no_public_ip_by_default,high,vpc,VPC subnet does not assign public IP addresses by default,VPC Subnet Assigns Public IP Addresses by Default
+waf_global_rulegroup_not_empty,high,waf,AWS WAF Classic global rule group has at least one rule,AWS WAF Classic Global Rule Group Has No Rules
+wafv2_webacl_with_rules,high,wafv2,AWS WAFv2 Web ACL has at least one rule or rule group attached,AWS WAFv2 Web ACL Has No Rules or Rule Groups
+workspaces_volume_encryption_enabled,high,workspaces,Amazon WorkSpaces workspace root and user volumes are encrypted,WorkSpaces Root or User Volumes Are Not Encrypted
+workspaces_vpc_2private_1public_subnets_nat,high,workspaces,"Workspace is in a private subnet and its VPC has at least 1 public subnet, 2 private subnets, and a NAT Gateway","WorkSpace Is Not in a Private Subnet or Its VPC Lacks 1 Public, 2 Private Subnets and a NAT Gateway"
+account_maintain_current_contact_details,medium,account,AWS account contact information is current,AWS Account Contact Information Is Not Current
+account_maintain_different_contact_details_to_security_billing_and_operations,medium,account,"AWS account has distinct Security, Billing, and Operations contact details, different from each other and from the root contact","AWS Account Security, Billing and Operations Contacts Are Missing or Not Distinct"
+account_security_contact_information_is_registered,medium,account,AWS account has security alternate contact registered,AWS Account Has No Security Alternate Contact Registered
+account_security_questions_are_registered_in_the_aws_account,medium,account,[DEPRECATED] AWS root user has security challenge questions configured,[DEPRECATED] AWS Root User Has No Security Challenge Questions Configured
+acm_certificates_transparency_logs_enabled,medium,acm,ACM certificate is imported or has Certificate Transparency logging enabled,ACM Certificate Has Certificate Transparency Logging Disabled
+acmpca_certificate_authority_revocation_enabled,medium,acmpca,AWS Private CA certificate authorities have certificate revocation (CRL or OCSP) enabled,AWS Private CA Has No Certificate Revocation (CRL or OCSP) Enabled
+apigateway_restapi_authorizers_enabled,medium,apigateway,API Gateway REST API has an authorizer at API level or all methods are authorized,API Gateway REST API Has No Authorizer Configured
+apigateway_restapi_cache_encrypted,medium,apigateway,API Gateway REST API stage cache data is encrypted at rest,API Gateway REST API Stage Cache Is Not Encrypted at Rest
+apigateway_restapi_client_certificate_enabled,medium,apigateway,API Gateway REST API stage has client certificate enabled,API Gateway REST API Stage Has No Client Certificate
+apigateway_restapi_logging_enabled,medium,apigateway,API Gateway REST API stage has logging enabled,API Gateway REST API Stage Logging Is Disabled
+apigateway_restapi_public,medium,apigateway,API Gateway REST API endpoint is private,API Gateway REST API Is Publicly Accessible
+apigateway_restapi_public_with_authorizer,medium,apigateway,API Gateway REST API with a public endpoint has an authorizer configured,Public API Gateway REST API Has No Authorizer
+apigateway_restapi_waf_acl_attached,medium,apigateway,API Gateway stage has a WAF Web ACL attached,API Gateway Stage Has No WAF Web ACL Attached
+apigatewayv2_api_access_logging_enabled,medium,apigatewayv2,API Gateway V2 API stage has access logging enabled,API Gateway V2 API Stage Access Logging Is Disabled
+apigatewayv2_api_authorizers_enabled,medium,apigatewayv2,API Gateway V2 API has an authorizer configured,API Gateway V2 API Has No Authorizer Configured
+appstream_fleet_default_internet_access_disabled,medium,appstream,AppStream fleet has default internet access disabled,AppStream Fleet Has Default Internet Access Enabled
+appstream_fleet_maximum_session_duration,medium,appstream,AppStream fleet maximum user session duration is less than 10 hours,AppStream Fleet Maximum Session Duration Exceeds 10 Hours
+appstream_fleet_session_disconnect_timeout,medium,appstream,AppStream fleet session disconnect timeout is 5 minutes or less,AppStream Fleet Session Disconnect Timeout Exceeds 5 Minutes
+appstream_fleet_session_idle_disconnect_timeout,medium,appstream,AppStream fleet session idle disconnect timeout is 10 minutes or less,AppStream Fleet Idle Disconnect Timeout Exceeds 10 Minutes
+appsync_field_level_logging_enabled,medium,appsync,AWS AppSync API has field-level logging set to ALL or ERROR,AppSync API Field-Level Logging Is Not Enabled
+athena_workgroup_encryption,medium,athena,Athena workgroup encrypts query results in S3 with server-side encryption,Athena Workgroup Does Not Encrypt Query Results
+athena_workgroup_enforce_configuration,medium,athena,Athena workgroup enforces workgroup configuration and cannot be overridden by client-side settings,Athena Workgroup Configuration Can Be Overridden by Clients
+athena_workgroup_logging_enabled,medium,athena,Amazon Athena workgroup has CloudWatch logging enabled,Athena Workgroup Has CloudWatch Logging Disabled
+autoscaling_group_capacity_rebalance_enabled,medium,autoscaling,Amazon EC2 Auto Scaling group has Capacity Rebalancing enabled,Auto Scaling Group Has Capacity Rebalancing Disabled
+autoscaling_group_multiple_az,medium,autoscaling,Auto Scaling group uses multiple Availability Zones,Auto Scaling Group Uses Only One Availability Zone
+autoscaling_group_multiple_instance_types,medium,autoscaling,Auto Scaling group spans multiple Availability Zones and has multiple instance types per Availability Zone,Auto Scaling Group Lacks Multiple Instance Types Across Availability Zones
+autoscaling_group_using_ec2_launch_template,medium,autoscaling,Amazon EC2 Auto Scaling group uses an EC2 launch template,Auto Scaling Group Does Not Use an EC2 Launch Template
+awslambda_function_env_vars_not_encrypted_with_cmk,medium,awslambda,Lambda function environment variables are encrypted with a customer-managed KMS key,Lambda Environment Variables Are Not Encrypted With a Customer-Managed KMS Key
+awslambda_function_no_dead_letter_queue,medium,awslambda,Lambda function has a Dead Letter Queue configured,Lambda Function Has No Dead Letter Queue
+awslambda_function_url_cors_policy,medium,awslambda,Lambda function URL CORS does not allow wildcard origins (*),Lambda Function URL CORS Allows Wildcard Origins (*)
+awslambda_function_using_supported_runtimes,medium,awslambda,Lambda function uses a supported runtime,Lambda Function Uses an Unsupported (Deprecated) Runtime
+awslambda_function_vpc_multi_az,medium,awslambda,Lambda function is configured with VPC subnets in at least two Availability Zones,Lambda Function Is Not in a VPC or Uses Fewer Than Two Availability Zones
+backup_recovery_point_encrypted,medium,backup,AWS Backup recovery point is encrypted at rest,AWS Backup Recovery Point Is Not Encrypted at Rest
+backup_vaults_encrypted,medium,backup,AWS Backup vault is encrypted at rest,AWS Backup Vault Is Not Encrypted at Rest
+backup_vaults_lock_enabled,medium,backup,AWS Backup vault has Vault Lock enabled,AWS Backup Vault Has No Vault Lock
+bedrock_guardrails_configured,medium,bedrock,Bedrock has at least one guardrail configured in the audited region,No Bedrock Guardrail Is Configured in the Region
+bedrock_model_invocation_logging_enabled,medium,bedrock,Amazon Bedrock model invocation logging is enabled,Bedrock Model Invocation Logging Is Disabled
+bedrock_model_invocation_logging_text_data_enabled,medium,bedrock,Bedrock model invocation logging delivers prompt and response text.,Bedrock Model Invocation Logging Excludes Prompt or Response Text
+bedrock_prompt_encrypted_with_cmk,medium,bedrock,Amazon Bedrock prompt is encrypted at rest with a customer-managed KMS key,Bedrock Prompt Is Not Encrypted With a Customer-Managed KMS Key
+bedrock_vpc_endpoints_configured,medium,bedrock,VPC endpoints ensure private connectivity for all Bedrock APIs,VPC Is Missing VPC Endpoints for Bedrock APIs
+bedrockagentcore_runtime_jwt_identity_propagation_configured,medium,bedrockagentcore,Amazon Bedrock AgentCore runtime with a JWT authorizer forwards the end-user token to the agent,Bedrock AgentCore Runtime Does Not Forward the End-User JWT to the Agent
+bedrockagentcore_runtime_vpc_configured,medium,bedrockagentcore,Amazon Bedrock AgentCore runtime uses VPC network mode,Bedrock AgentCore Runtime Does Not Use VPC Network Mode
+cloudformation_stacks_termination_protection_enabled,medium,cloudformation,CloudFormation stack has termination protection enabled,CloudFormation Stack Has Termination Protection Disabled
+cloudfront_distributions_custom_ssl_certificate,medium,cloudfront,CloudFront distribution uses a custom SSL/TLS certificate,CloudFront Distribution Uses the Default SSL/TLS Certificate
+cloudfront_distributions_https_enabled,medium,cloudfront,CloudFront distribution has viewer protocol policy set to HTTPS only or redirect to HTTPS,CloudFront Distribution Allows Viewers to Use HTTP
+cloudfront_distributions_logging_enabled,medium,cloudfront,CloudFront distribution has logging enabled,CloudFront Distribution Logging Is Disabled
+cloudfront_distributions_origin_traffic_encrypted,medium,cloudfront,CloudFront distribution encrypts traffic to custom origins,CloudFront Distribution Does Not Encrypt Traffic to Custom Origins
+cloudfront_distributions_s3_origin_access_control,medium,cloudfront,CloudFront distribution uses Origin Access Control (OAC) for all S3 origins,CloudFront Distribution Does Not Use Origin Access Control (OAC) for S3 Origins
+cloudfront_distributions_security_headers_enforced,medium,cloudfront,"CloudFront distributions enforce HSTS, X-Content-Type-Options and X-Frame-Options security headers on all cache behaviors",CloudFront Distribution Is Missing HSTS or Other Required Security Headers
+cloudfront_distributions_using_waf,medium,cloudfront,CloudFront distribution uses an AWS WAF web ACL,CloudFront Distribution Does Not Use an AWS WAF Web ACL
+cloudtrail_agentcore_data_events_enabled,medium,cloudtrail,CloudTrail logs Amazon Bedrock AgentCore data events,CloudTrail Does Not Log Bedrock AgentCore Data Events
+cloudtrail_bedrock_logging_enabled,medium,cloudtrail,CloudTrail logs Amazon Bedrock API calls for security auditing,CloudTrail Does Not Log Amazon Bedrock API Calls
+cloudtrail_bucket_requires_mfa_delete,medium,cloudtrail,CloudTrail trail S3 bucket has MFA delete enabled,CloudTrail S3 Bucket Has MFA Delete Disabled
+cloudtrail_kms_encryption_enabled,medium,cloudtrail,CloudTrail trail logs are encrypted at rest with a KMS key,CloudTrail Logs Are Not Encrypted With a KMS Key
+cloudtrail_log_file_validation_enabled,medium,cloudtrail,CloudTrail trail has log file validation enabled,CloudTrail Log File Validation Is Disabled
+cloudtrail_logs_s3_bucket_access_logging_enabled,medium,cloudtrail,CloudTrail trail destination S3 bucket has access logging enabled,CloudTrail S3 Bucket Has Access Logging Disabled
+cloudwatch_changes_to_network_acls_alarm_configured,medium,cloudwatch,CloudWatch log metric filter and alarm exist for Network ACL (NACL) change events,No CloudWatch Metric Filter and Alarm for Network ACL Changes
+cloudwatch_changes_to_network_gateways_alarm_configured,medium,cloudwatch,CloudWatch Logs metric filter and alarm exist for changes to network gateways,No CloudWatch Metric Filter and Alarm for Network Gateway Changes
+cloudwatch_changes_to_network_route_tables_alarm_configured,medium,cloudwatch,Account monitors VPC route table changes with a CloudWatch Logs metric filter and alarm,No CloudWatch Metric Filter and Alarm for VPC Route Table Changes
+cloudwatch_changes_to_vpcs_alarm_configured,medium,cloudwatch,AWS account has a CloudWatch Logs metric filter and alarm for VPC changes,No CloudWatch Metric Filter and Alarm for VPC Changes
+cloudwatch_cross_account_sharing_disabled,medium,cloudwatch,CloudWatch does not allow cross-account sharing,CloudWatch Allows Cross-Account Sharing
+cloudwatch_log_group_agentcore_data_protection_policy_enabled,medium,cloudwatch,Bedrock AgentCore log groups have a CloudWatch Logs data protection policy activated,Bedrock AgentCore Log Group Has No Data Protection Policy
+cloudwatch_log_group_kms_encryption_enabled,medium,cloudwatch,CloudWatch log group is encrypted with an AWS KMS key,CloudWatch Log Group Is Not Encrypted With a KMS Key
+cloudwatch_log_group_no_secrets_in_logs,medium,cloudwatch,CloudWatch log group contains no secrets in its log events,CloudWatch Log Group Contains Secrets in Log Events
+cloudwatch_log_group_retention_policy_specific_days_enabled,medium,cloudwatch,CloudWatch log group has a retention policy of at least the configured minimum days or never expires,CloudWatch Log Group Retention Is Shorter Than the Configured Minimum
+cloudwatch_log_metric_filter_and_alarm_for_aws_config_configuration_changes_enabled,medium,cloudwatch,CloudWatch Logs metric filter and alarm exist for AWS Config configuration changes,No CloudWatch Metric Filter and Alarm for AWS Config Changes
+cloudwatch_log_metric_filter_and_alarm_for_cloudtrail_configuration_changes_enabled,medium,cloudwatch,CloudWatch Logs metric filter and alarm exist for CloudTrail configuration changes,No CloudWatch Metric Filter and Alarm for CloudTrail Changes
+cloudwatch_log_metric_filter_authentication_failures,medium,cloudwatch,Account has a CloudWatch Logs metric filter and alarm for AWS Management Console authentication failures,No CloudWatch Metric Filter and Alarm for Console Sign-In Failures
+cloudwatch_log_metric_filter_aws_organizations_changes,medium,cloudwatch,CloudWatch Logs metric filter and alarm exist for AWS Organizations changes,No CloudWatch Metric Filter and Alarm for AWS Organizations Changes
+cloudwatch_log_metric_filter_disable_or_scheduled_deletion_of_kms_cmk,medium,cloudwatch,Account has a CloudWatch log metric filter and alarm for disabling or scheduled deletion of customer-managed KMS keys,No CloudWatch Metric Filter and Alarm for Disabled or Deleted KMS Keys
+cloudwatch_log_metric_filter_for_s3_bucket_policy_changes,medium,cloudwatch,CloudWatch log metric filter and alarm exist for S3 bucket policy changes,No CloudWatch Metric Filter and Alarm for S3 Bucket Policy Changes
+cloudwatch_log_metric_filter_policy_changes,medium,cloudwatch,CloudWatch Logs metric filter and alarm exist for IAM policy changes,No CloudWatch Metric Filter and Alarm for IAM Policy Changes
+cloudwatch_log_metric_filter_root_usage,medium,cloudwatch,Account has a CloudWatch Logs metric filter and alarm for root account usage,No CloudWatch Metric Filter and Alarm for Root Account Usage
+cloudwatch_log_metric_filter_security_group_changes,medium,cloudwatch,CloudWatch Logs metric filter and alarm exist for security group changes,No CloudWatch Metric Filter and Alarm for Security Group Changes
+cloudwatch_log_metric_filter_sign_in_without_mfa,medium,cloudwatch,CloudWatch log metric filter and alarm exist for Management Console sign-in without MFA,No CloudWatch Metric Filter and Alarm for Console Sign-In Without MFA
+cloudwatch_log_metric_filter_unauthorized_api_calls,medium,cloudwatch,CloudWatch Logs metric filter and alarm exist for unauthorized API calls,No CloudWatch Metric Filter and Alarm for Unauthorized API Calls
+codebuild_project_logging_enabled,medium,codebuild,CodeBuild project has CloudWatch Logs or S3 logging enabled,CodeBuild Project Has No Logging Enabled
+codebuild_project_older_90_days,medium,codebuild,CodeBuild project has been invoked in the last 90 days,CodeBuild Project Has Not Been Used in the Last 90 Days
+codebuild_project_user_controlled_buildspec,medium,codebuild,CodeBuild project does not use a user-controlled buildspec file,CodeBuild Project Uses a User-Controlled Buildspec File
+codebuild_report_group_export_encrypted,medium,codebuild,CodeBuild report group exports to S3 are encrypted at rest,CodeBuild Report Group Exports Are Not Encrypted at Rest
+codepipeline_project_repo_private,medium,codepipeline,CodePipeline pipeline should use private repository source with authenticated connection,CodePipeline Uses a Public Source Repository
+cognito_identity_pool_guest_access_disabled,medium,cognito,Cognito identity pool has guest access disabled,Cognito Identity Pool Allows Guest Access
+cognito_user_pool_account_recovery_sms_not_preferred,medium,cognito,Cognito user pool does not prefer SMS for account recovery,Cognito User Pool Prefers SMS for Account Recovery
+cognito_user_pool_advanced_security_enabled,medium,cognito,Cognito user pool has advanced security enforced with full-function mode,Cognito User Pool Advanced Security Is Disabled or Audit-Only
+cognito_user_pool_blocks_compromised_credentials_sign_in_attempts,medium,cognito,Cognito user pool blocks sign-in attempts with suspected compromised credentials,Cognito User Pool Does Not Block Sign-Ins With Compromised Credentials
+cognito_user_pool_blocks_potential_malicious_sign_in_attempts,medium,cognito,Amazon Cognito user pool blocks all potential malicious sign-in attempts,Cognito User Pool Does Not Block All Potentially Malicious Sign-Ins
+cognito_user_pool_client_prevent_user_existence_errors,medium,cognito,Amazon Cognito user pool client has Prevent User Existence Errors enabled,Cognito User Pool Client Reveals Whether Users Exist
+cognito_user_pool_client_token_revocation_enabled,medium,cognito,Amazon Cognito user pool client has token revocation enabled,Cognito User Pool Client Has Token Revocation Disabled
+cognito_user_pool_deletion_protection_enabled,medium,cognito,Cognito user pool has deletion protection enabled,Cognito User Pool Has Deletion Protection Disabled
+cognito_user_pool_mfa_enabled,medium,cognito,Amazon Cognito user pool requires Multi-Factor Authentication (MFA),Cognito User Pool Does Not Require MFA
+cognito_user_pool_password_policy_lowercase,medium,cognito,Cognito user pool password policy requires at least one lowercase letter,Cognito User Pool Password Policy Does Not Require a Lowercase Letter
+cognito_user_pool_password_policy_minimum_length_14,medium,cognito,Cognito user pool has a password policy with a minimum length of 14 characters or more,Cognito User Pool Password Policy Allows Passwords Shorter Than 14 Characters
+cognito_user_pool_password_policy_number,medium,cognito,Cognito user pool password policy requires at least one number,Cognito User Pool Password Policy Does Not Require a Number
+cognito_user_pool_password_policy_symbol,medium,cognito,Cognito user pool password policy requires at least one symbol,Cognito User Pool Password Policy Does Not Require a Symbol
+cognito_user_pool_password_policy_uppercase,medium,cognito,Cognito user pool password policy requires at least one uppercase letter,Cognito User Pool Password Policy Does Not Require an Uppercase Letter
+cognito_user_pool_self_registration_disabled,medium,cognito,Amazon Cognito user pool has self registration disabled,Cognito User Pool Allows Self-Registration
+cognito_user_pool_temporary_password_expiration,medium,cognito,Cognito user pool has temporary password expiration set to 7 days or less,Cognito User Pool Temporary Passwords Expire After More Than 7 Days
+cognito_user_pool_waf_acl_attached,medium,cognito,Amazon Cognito user pool is associated with a WAF Web ACL,Cognito User Pool Is Not Associated With a WAF Web ACL
+config_recorder_all_regions_enabled,medium,config,AWS Config recorder is enabled and not in failure state or disabled,"AWS Config Recorder Is Missing, Disabled or Failing"
+config_recorder_using_aws_service_role,medium,config,AWS Config recorder uses the AWSServiceRoleForConfig service-linked role,AWS Config Recorder Does Not Use the AWSServiceRoleForConfig Role
+directconnect_connection_redundancy,medium,directconnect,Direct Connect connections span at least two locations per region,Direct Connect Connections Use Only One Location
+directconnect_virtual_interface_redundancy,medium,directconnect,Direct Connect gateway or virtual private gateway has at least two virtual interfaces on different Direct Connect connections,Direct Connect Gateway Lacks Redundant Virtual Interfaces
+directoryservice_directory_log_forwarding_enabled,medium,directoryservice,Directory Service directory has log forwarding to CloudWatch Logs enabled,Directory Service Log Forwarding to CloudWatch Is Disabled
+directoryservice_directory_monitor_notifications,medium,directoryservice,Directory Service directory has SNS notifications enabled,Directory Service SNS Notifications Are Disabled
+directoryservice_ldap_certificate_expiration,medium,directoryservice,Directory Service LDAP certificate expires in more than 90 days,Directory Service LDAP Certificate Expires Within 90 Days
+directoryservice_radius_server_security_protocol,medium,directoryservice,Directory Service directory RADIUS server uses MS-CHAPv2,Directory Service RADIUS Server Does Not Use MS-CHAPv2
+directoryservice_supported_mfa_radius_enabled,medium,directoryservice,AWS Directory Service directory has RADIUS-based MFA enabled,Directory Service Has No RADIUS-Based MFA
+dlm_ebs_snapshot_lifecycle_policy_exists,medium,dlm,Region with EBS snapshots has at least one EBS snapshot lifecycle policy defined,No EBS Snapshot Lifecycle Policy Exists in a Region With Snapshots
+dms_endpoint_mongodb_authentication_enabled,medium,dms,DMS MongoDB endpoint has an authentication mechanism enabled,DMS MongoDB Endpoint Has No Authentication Enabled
+dms_endpoint_neptune_iam_authorization_enabled,medium,dms,DMS endpoint for Neptune has IAM authorization enabled,DMS Neptune Endpoint Has IAM Authorization Disabled
+dms_endpoint_redis_in_transit_encryption_enabled,medium,dms,DMS endpoint for Redis OSS is encrypted in transit,DMS Redis OSS Endpoint Is Not Encrypted in Transit
+dms_instance_minor_version_upgrade_enabled,medium,dms,DMS replication instance has auto minor version upgrade enabled,DMS Replication Instance Has Auto Minor Version Upgrade Disabled
+dms_instance_multi_az_enabled,medium,dms,DMS replication instance has Multi-AZ enabled,DMS Replication Instance Is Not Multi-AZ
+dms_replication_task_source_logging_enabled,medium,dms,DMS replication task has logging enabled and SOURCE_CAPTURE and SOURCE_UNLOAD components set to at least Default severity,DMS Replication Task Source Logging Is Disabled or Too Low
+dms_replication_task_target_logging_enabled,medium,dms,DMS replication task has TARGET_APPLY and TARGET_LOAD logging enabled with at least default severity,DMS Replication Task Target Logging Is Disabled or Too Low
+documentdb_cluster_backup_enabled,medium,documentdb,DocumentDB cluster has automated backups enabled with retention period of at least 7 days,DocumentDB Cluster Backups Are Disabled or Kept Less Than 7 Days
+documentdb_cluster_cloudwatch_log_export,medium,documentdb,DocumentDB cluster exports audit and profiler logs to CloudWatch Logs,DocumentDB Cluster Does Not Export Audit and Profiler Logs to CloudWatch
+documentdb_cluster_deletion_protection,medium,documentdb,DocumentDB cluster has deletion protection enabled,DocumentDB Cluster Has Deletion Protection Disabled
+documentdb_cluster_multi_az_enabled,medium,documentdb,DocumentDB cluster has Multi-AZ enabled,DocumentDB Cluster Is Not Multi-AZ
+documentdb_cluster_storage_encrypted,medium,documentdb,DocumentDB cluster storage is encrypted at rest,DocumentDB Cluster Storage Is Not Encrypted at Rest
+drs_job_exist,medium,drs,Region has AWS Elastic Disaster Recovery (DRS) enabled with at least one recovery job,AWS Elastic Disaster Recovery (DRS) Is Not Enabled or Has No Recovery Job
+dynamodb_accelerator_cluster_encryption_enabled,medium,dynamodb,DynamoDB DAX cluster has encryption at rest enabled,DynamoDB DAX Cluster Is Not Encrypted at Rest
+dynamodb_accelerator_cluster_in_transit_encryption_enabled,medium,dynamodb,DynamoDB Accelerator (DAX) cluster has encryption in transit enabled,DynamoDB DAX Cluster Is Not Encrypted in Transit
+dynamodb_accelerator_cluster_multi_az,medium,dynamodb,DynamoDB Accelerator (DAX) cluster has nodes in multiple Availability Zones,DynamoDB DAX Cluster Nodes Are in a Single Availability Zone
+dynamodb_table_autoscaling_enabled,medium,dynamodb,DynamoDB table uses on-demand capacity or has auto scaling enabled for read and write capacity units,DynamoDB Provisioned Table Has No Auto Scaling
+dynamodb_table_cross_account_access,medium,dynamodb,DynamoDB table resource-based policy does not allow cross-account access,DynamoDB Table Policy Allows Cross-Account Access
+dynamodb_table_deletion_protection_enabled,medium,dynamodb,DynamoDB table has deletion protection enabled,DynamoDB Table Has Deletion Protection Disabled
+dynamodb_table_protected_by_backup_plan,medium,dynamodb,DynamoDB table is protected by a backup plan,DynamoDB Table Is Not Protected by a Backup Plan
+dynamodb_tables_kms_cmk_encryption_enabled,medium,dynamodb,DynamoDB table is encrypted at rest with AWS KMS,DynamoDB Table Uses Default Encryption Instead of AWS KMS
+dynamodb_tables_pitr_enabled,medium,dynamodb,DynamoDB table has point-in-time recovery (PITR) enabled,DynamoDB Table Has Point-in-Time Recovery (PITR) Disabled
+ec2_ami_account_block_public_access,medium,ec2,AMI block public access is enabled at the account level,AMI Block Public Access Is Disabled for the Account
+ec2_confidential_workload_host_not_running,medium,ec2,Nitro Enclave parent instance is in the running state,Nitro Enclave Parent Instance Is Not Running
+ec2_confidential_workload_host_public_ip,medium,ec2,Confidential-workload host is not exposed to the internet,Confidential-Workload Host Is Exposed to the Internet
+ec2_confidential_workload_host_vsock_proxy_exposed,medium,ec2,Confidential-workload host does not expose likely vsock-proxy TCP ports to the internet,Confidential-Workload Host Exposes Likely Vsock-Proxy TCP Ports to the Internet
+ec2_ebs_volume_protected_by_backup_plan,medium,ec2,EBS volume is protected by a backup plan,EBS Volume Is Not Protected by a Backup Plan
+ec2_elastic_ip_shodan,medium,ec2,EC2 Elastic IP address is not listed in Shodan,EC2 Elastic IP Address Is Listed in Shodan
+ec2_instance_managed_by_ssm,medium,ec2,EC2 instance is managed by AWS Systems Manager or not running,Running EC2 Instance Is Not Managed by Systems Manager
+ec2_instance_older_than_specific_days,medium,ec2,EC2 instance is not older than the configured maximum age or is not running,Running EC2 Instance Is Older Than the Configured Maximum Age
+ec2_instance_paravirtual_type,medium,ec2,EC2 instance virtualization type is HVM,EC2 Instance Uses Paravirtual Virtualization Instead of HVM
+ec2_instance_profile_attached,medium,ec2,EC2 instance is associated with an IAM instance profile role,EC2 Instance Has No IAM Instance Profile
+ec2_instance_public_ip,medium,ec2,EC2 instance does not have a public IP address,EC2 Instance Has a Public IP Address
+ec2_instance_with_outdated_ami,medium,ec2,EC2 instance uses a non-deprecated Amazon AMI,EC2 Instance Uses a Deprecated AMI
+ec2_networkacl_allow_ingress_tcp_port_22,medium,ec2,Network ACL does not allow ingress from the Internet to TCP port 22 (SSH),Network ACL Allows SSH (TCP Port 22) From the Internet
+ec2_networkacl_allow_ingress_tcp_port_3389,medium,ec2,Network ACL does not allow ingress from the Internet to TCP port 3389 (RDP),Network ACL Allows RDP (TCP Port 3389) From the Internet
+ec2_securitygroup_allow_ingress_from_internet_to_any_port_from_ip,medium,ec2,Security group does not have any port open to a specific public IP address,Security Group Has a Port Open to a Specific Public IP Address
+ec2_securitygroup_from_launch_wizard,medium,ec2,Security group not created using the EC2 Launch Wizard,Security Group Was Created by the EC2 Launch Wizard
+ec2_securitygroup_with_many_ingress_egress_rules,medium,ec2,Security group has 50 or fewer inbound rules and 50 or fewer outbound rules,Security Group Has More Than 50 Inbound or Outbound Rules
+ecr_registry_enhanced_scanning_enabled,medium,ecr,ECR registry has enhanced scanning enabled,ECR Registry Does Not Use Enhanced Scanning
+ecr_registry_scan_images_on_push_enabled,medium,ecr,ECR registry has automated image scanning enabled for all repositories,ECR Registry Does Not Scan Images Automatically in All Repositories
+ecr_repositories_scan_images_on_push_enabled,medium,ecr,[DEPRECATED] ECR repository has image scanning on push enabled,[DEPRECATED] ECR Repository Has Scan on Push Disabled
+ecr_repositories_scan_vulnerabilities_in_latest_image,medium,ecr,ECR repository latest image is scanned with no vulnerabilities at or above the configured minimum severity,ECR Repository Latest Image Is Not Scanned or Has Vulnerabilities
+ecr_repositories_tag_immutability,medium,ecr,ECR repository has image tag immutability enabled,ECR Repository Image Tags Are Mutable
+ecs_cluster_container_insights_enabled,medium,ecs,ECS cluster has Container Insights enabled or enhanced,ECS Cluster Has Container Insights Disabled
+ecs_service_fargate_latest_platform_version,medium,ecs,ECS Fargate service uses the latest Fargate platform version,ECS Fargate Service Does Not Use the Latest Platform Version
+efs_access_point_enforce_root_directory,medium,efs,EFS file system has no access points allowing access to the root directory,EFS Access Point Allows Access to the Root Directory
+efs_access_point_enforce_user_identity,medium,efs,EFS file system has all access points with a defined POSIX user,EFS Access Point Has No POSIX User Defined
+efs_encryption_at_rest_enabled,medium,efs,EFS file system has encryption at rest enabled,EFS File System Is Not Encrypted at Rest
+efs_have_backup_enabled,medium,efs,EFS file system has backup enabled,EFS File System Has Backup Disabled
+efs_mount_target_not_publicly_accessible,medium,efs,EFS file system has no publicly accessible mount targets,EFS File System Has Publicly Accessible Mount Targets
+efs_multi_az_enabled,medium,efs,EFS file system is Multi-AZ with more than one mount target,EFS File System Is Single-AZ or Has Only One Mount Target
+efs_not_publicly_accessible,medium,efs,EFS file system policy does not allow access to any client within the VPC,EFS File System Allows Access to Any Client in the VPC
+eks_cluster_kms_cmk_encryption_in_secrets_enabled,medium,eks,EKS cluster has Kubernetes secrets encryption enabled,EKS Cluster Does Not Encrypt Kubernetes Secrets
+eks_cluster_vpc_cni_network_policy_enforced,medium,eks,EKS cluster enforces Kubernetes network policies through the Amazon VPC CNI add-on,EKS Cluster VPC CNI Does Not Enforce Kubernetes Network Policies
+eks_control_plane_logging_all_types_enabled,medium,eks,"EKS cluster has control plane logging enabled for api, audit, authenticator, controllerManager, and scheduler",EKS Control Plane Logging Is Not Enabled for All Log Types
+elasticache_cluster_uses_public_subnet,medium,elasticache,ElastiCache cluster is not using public subnets,ElastiCache Cluster Uses Public Subnets
+elasticache_redis_cluster_automatic_failover_enabled,medium,elasticache,ElastiCache Redis cluster has automatic failover enabled,ElastiCache Redis Cluster Has Automatic Failover Disabled
+elasticache_redis_cluster_in_transit_encryption_enabled,medium,elasticache,ElastiCache Redis cache cluster has in-transit encryption enabled,ElastiCache Redis Cluster Is Not Encrypted in Transit
+elasticache_redis_cluster_multi_az_enabled,medium,elasticache,ElastiCache Redis replication group has Multi-AZ enabled,ElastiCache Redis Replication Group Is Not Multi-AZ
+elasticache_redis_cluster_rest_encryption_enabled,medium,elasticache,ElastiCache Redis cache cluster has at rest encryption enabled,ElastiCache Redis Cluster Is Not Encrypted at Rest
+elasticache_redis_replication_group_auth_enabled,medium,elasticache,ElastiCache Redis replication group with engine version < 6.0 has Redis OSS AUTH enabled,ElastiCache Redis Replication Group (Version Below 6.0) Has AUTH Disabled
+elb_connection_draining_enabled,medium,elb,Classic Load Balancer has connection draining enabled,Classic Load Balancer Has Connection Draining Disabled
+elb_cross_zone_load_balancing_enabled,medium,elb,Classic Load Balancer has cross-zone load balancing enabled,Classic Load Balancer Has Cross-Zone Load Balancing Disabled
+elb_desync_mitigation_mode,medium,elb,Classic Load Balancer desync mitigation mode is defensive or strictest,Classic Load Balancer Desync Mitigation Mode Is Not Defensive or Strictest
+elb_insecure_ssl_ciphers,medium,elb,"Elastic Load Balancer HTTPS listeners, if present, use the ELBSecurityPolicy-TLS-1-2-2017-01 policy",Classic Load Balancer Does Not Use the ELBSecurityPolicy-TLS-1-2-2017-01 SSL Policy
+elb_internet_facing,medium,elb,Elastic Load Balancer is not internet-facing,Classic Load Balancer Is Internet-Facing
+elb_is_in_multiple_az,medium,elb,Classic Load Balancer is in multiple Availability Zones,Classic Load Balancer Is Not in Multiple Availability Zones
+elb_logging_enabled,medium,elb,Elastic Load Balancer has access logs to S3 configured,Classic Load Balancer Has No Access Logs Configured
+elb_ssl_listeners,medium,elb,Elastic Load Balancer has only HTTPS or SSL listeners,Classic Load Balancer Has Unencrypted Listeners
+elb_ssl_listeners_use_acm_certificate,medium,elb,Classic Load Balancer HTTPS/SSL listeners use ACM-issued certificates,Classic Load Balancer Uses Certificates Not Issued by ACM
+elbv2_alb_drop_invalid_header_fields_enabled,medium,elbv2,Application Load Balancer should be configured to drop invalid HTTP header fields,Application Load Balancer Does Not Drop Invalid HTTP Header Fields
+elbv2_cross_zone_load_balancing_enabled,medium,elbv2,ELBv2 Network or Gateway Load Balancer has cross-zone load balancing enabled,Network or Gateway Load Balancer Has Cross-Zone Load Balancing Disabled
+elbv2_deletion_protection,medium,elbv2,ELBv2 load balancer has deletion protection enabled,ELBv2 Load Balancer Has Deletion Protection Disabled
+elbv2_desync_mitigation_mode,medium,elbv2,"Application Load Balancer has desync mitigation mode set to strictest or defensive, or drops invalid header fields",Application Load Balancer Has Weak Desync Mitigation and Does Not Drop Invalid Headers
+elbv2_insecure_ssl_ciphers,medium,elbv2,ELBv2 load balancer uses a secure SSL policy on HTTPS listeners,ELBv2 Load Balancer Uses an Insecure SSL Policy on HTTPS Listeners
+elbv2_internet_facing,medium,elbv2,Application Load Balancer is not publicly accessible (no inbound TCP from 0.0.0.0/0 or ::/0),Application Load Balancer Is Publicly Accessible From the Internet
+elbv2_is_in_multiple_az,medium,elbv2,ELBv2 load balancer is configured across multiple Availability Zones,ELBv2 Load Balancer Is Not in Multiple Availability Zones
+elbv2_listeners_underneath,medium,elbv2,ELBv2 load balancer has at least one listener,ELBv2 Load Balancer Has No Listeners
+elbv2_logging_enabled,medium,elbv2,ELBv2 Application Load Balancer has access logs to S3 configured,Application Load Balancer Has No Access Logs Configured
+elbv2_nlb_tls_termination_enabled,medium,elbv2,ELBv2 Network Load Balancer has TLS termination enabled,Network Load Balancer Does Not Terminate TLS
+elbv2_ssl_listeners,medium,elbv2,ELBv2 Application Load Balancer listeners use HTTPS or redirect HTTP to HTTPS,Application Load Balancer Has Unencrypted HTTP Listeners
+elbv2_waf_acl_attached,medium,elbv2,Application Load Balancer has a WAF Web ACL attached,Application Load Balancer Has No WAF Web ACL Attached
+emr_cluster_master_nodes_no_public_ip,medium,emr,EMR Cluster without Public IP.,EMR Cluster Has a Public IP Address
+emr_cluster_publicly_accesible,medium,emr,EMR cluster is not publicly accessible,EMR Cluster Is Publicly Accessible
+eventbridge_global_endpoint_event_replication_enabled,medium,eventbridge,EventBridge global endpoint has event replication enabled,EventBridge Global Endpoint Has Event Replication Disabled
+firehose_stream_encrypted_at_rest,medium,firehose,Kinesis Data Firehose delivery stream is encrypted at rest,Kinesis Data Firehose Stream Is Not Encrypted at Rest
+fms_policy_compliant,medium,fms,All AWS FMS policies in the admin account are compliant for all accounts,AWS Firewall Manager Policy Is Non-Compliant for an Account
+glue_data_catalogs_metadata_encryption_enabled,medium,glue,Glue Data Catalog metadata is encrypted with KMS,Glue Data Catalog Metadata Is Not Encrypted With KMS
+glue_development_endpoints_cloudwatch_logs_encryption_enabled,medium,glue,Glue development endpoint has CloudWatch Logs encryption enabled,Glue Development Endpoint CloudWatch Logs Are Not Encrypted
+glue_development_endpoints_job_bookmark_encryption_enabled,medium,glue,Glue development endpoint has Job Bookmark encryption enabled,Glue Development Endpoint Job Bookmarks Are Not Encrypted
+glue_development_endpoints_s3_encryption_enabled,medium,glue,Glue development endpoint has S3 encryption enabled,Glue Development Endpoint S3 Data Is Not Encrypted
+glue_etl_jobs_cloudwatch_logs_encryption_enabled,medium,glue,Glue ETL job has CloudWatch Logs encryption enabled,Glue ETL Job CloudWatch Logs Are Not Encrypted
+glue_etl_jobs_job_bookmark_encryption_enabled,medium,glue,Glue ETL job has Job bookmark encryption enabled,Glue ETL Job Bookmarks Are Not Encrypted
+glue_etl_jobs_logging_enabled,medium,glue,Glue ETL job has continuous CloudWatch logging enabled,Glue ETL Job Has Continuous CloudWatch Logging Disabled
+glue_ml_transform_encrypted_at_rest,medium,glue,Glue ML Transform is encrypted at rest,Glue ML Transform Is Not Encrypted at Rest
+guardduty_centrally_managed,medium,guardduty,GuardDuty detector is managed by an administrator account or is the administrator with member accounts,GuardDuty Detector Is Not Centrally Managed
+guardduty_eks_runtime_monitoring_enabled,medium,guardduty,GuardDuty detector has EKS Runtime Monitoring enabled,GuardDuty EKS Runtime Monitoring Is Disabled
+iam_customer_unattached_policy_no_administrative_privileges,medium,iam,Unattached customer managed IAM policy does not allow '*:*' administrative privileges,Unattached Customer-Managed IAM Policy Allows Full '*:*' Administrative Access
+iam_inline_policy_no_full_access_to_kms,medium,iam,Inline IAM policy does not allow kms:* privileges,Inline IAM Policy Allows Full KMS Access (kms:*)
+iam_inline_policy_no_wildcard_marketplace_subscribe,medium,iam,Inline IAM policy does not allow 'aws-marketplace:Subscribe' on all resources,Inline IAM Policy Allows aws-marketplace:Subscribe on All Resources
+iam_password_policy_expires_passwords_within_90_days_or_less,medium,iam,IAM account password policy enforces password expiration within 90 days or less,IAM Password Policy Does Not Expire Passwords Within 90 Days
+iam_password_policy_minimum_length_14,medium,iam,IAM password policy requires passwords to be at least 14 characters long,IAM Password Policy Allows Passwords Shorter Than 14 Characters
+iam_password_policy_number,medium,iam,IAM password policy requires at least one number,IAM Password Policy Does Not Require a Number
+iam_password_policy_reuse_24,medium,iam,IAM password policy prevents reuse of the last 24 passwords,IAM Password Policy Does Not Prevent Reuse of the Last 24 Passwords
+iam_password_policy_symbol,medium,iam,IAM password policy requires at least one symbol,IAM Password Policy Does Not Require a Symbol
+iam_password_policy_uppercase,medium,iam,IAM password policy requires at least one uppercase letter,IAM Password Policy Does Not Require an Uppercase Letter
+iam_policy_cloudshell_admin_not_attached,medium,iam,"No IAM users, groups, or roles have the AWSCloudShellFullAccess policy attached",IAM Entity Has the AWSCloudShellFullAccess Policy Attached
+iam_policy_no_full_access_to_cloudtrail,medium,iam,Customer managed IAM policy does not allow cloudtrail:* privileges,Customer-Managed IAM Policy Allows Full CloudTrail Access (cloudtrail:*)
+iam_policy_no_full_access_to_kms,medium,iam,Custom IAM policy does not allow 'kms:*' privileges,Custom IAM Policy Allows Full KMS Access (kms:*)
+iam_policy_no_wildcard_marketplace_subscribe,medium,iam,Custom IAM policy does not allow 'aws-marketplace:Subscribe' on all resources,Custom IAM Policy Allows aws-marketplace:Subscribe on All Resources
+iam_role_access_not_stale_to_bedrock,medium,iam,Regular Bedrock access ensures IAM roles retain only actively used permissions,IAM Role Has Unused Bedrock Permissions
+iam_role_service_trust_restricts_source_to_account,medium,iam,IAM role trust policy confines AWS service principals to a specific source account,IAM Role Trusts an AWS Service Without Limiting the Source Account
+iam_rotate_access_key_90_days,medium,iam,IAM user does not have active access keys older than 90 days,IAM User Has Access Keys Older Than 90 Days
+iam_user_access_not_stale_to_bedrock,medium,iam,Regular Bedrock access ensures IAM users retain only actively used permissions,IAM User Has Unused Bedrock Permissions
+iam_user_access_not_stale_to_sagemaker,medium,iam,Regular SageMaker access ensures IAM users retain only actively used permissions,IAM User Has Unused SageMaker Permissions
+iam_user_accesskey_unused,medium,iam,IAM user does not have unused access keys older than 45 days,IAM User Has Access Keys Unused for More Than 45 Days
+iam_user_console_access_unused,medium,iam,"IAM user console access is disabled, used within the configured inactivity period, or never used",IAM User Console Access Has Not Been Used in the Configured Period
+iam_user_no_setup_initial_access_key,medium,iam,IAM user does not have active access keys that have never been used,IAM User Has Active Access Keys That Were Never Used
+iam_user_two_active_access_key,medium,iam,IAM user has at most one active access key,IAM User Has Two Active Access Keys
+inspector2_active_findings_within_max_age,medium,inspector2,Inspector2 has no active findings older than the configured maximum age,Amazon Inspector Has Findings Older Than the Configured Maximum Age
+inspector2_coverage_recently_scanned,medium,inspector2,Inspector2 covered resource was scanned within the configured number of days,Amazon Inspector Has Not Scanned a Resource Within the Configured Days
+inspector2_coverage_scan_status_active,medium,inspector2,Inspector2 covered resource is actively scanned,Amazon Inspector Is Not Actively Scanning a Covered Resource
+inspector2_is_enabled,medium,inspector2,"Inspector2 is enabled for Amazon EC2 instances, ECR container images, Lambda functions, and Lambda code",Amazon Inspector Is Not Enabled for All Resource Types
+kafka_cluster_encryption_at_rest_uses_cmk,medium,kafka,Kafka cluster has encryption at rest enabled with a customer managed key (CMK) or is serverless,MSK Kafka Cluster Is Not Encrypted at Rest With a Customer-Managed Key
+kafka_cluster_enhanced_monitoring_enabled,medium,kafka,Amazon MSK cluster has enhanced monitoring enabled,MSK Kafka Cluster Has Enhanced Monitoring Disabled
+kafka_cluster_uses_latest_version,medium,kafka,MSK cluster uses the latest Kafka version or is serverless with AWS-managed version,MSK Kafka Cluster Does Not Use the Latest Kafka Version
+kinesis_stream_data_retention_period,medium,kinesis,Kinesis stream retains data for at least the required minimum hours,Kinesis Stream Data Retention Is Below the Required Minimum
+kms_cmk_not_multi_region,medium,kms,AWS KMS customer managed key is single-Region,KMS Customer-Managed Key Is Multi-Region
+kms_key_enclave_attestation_pcr_mismatch,medium,kms,KMS enclave key attestation PCRs match customer-supplied golden values,KMS Enclave Key Attestation PCRs Do Not Match the Expected Values
+kms_key_enclave_attestation_unknown_image,medium,kms,No enclave with an unknown image identity has called this KMS key,KMS Key Was Called by an Enclave With an Unknown Image
+lightsail_instance_automated_snapshots,medium,lightsail,Lightsail instance has automated snapshots enabled,Lightsail Instance Has Automated Snapshots Disabled
+macie_is_enabled,medium,macie,Amazon Macie is enabled,Amazon Macie Is Not Enabled or Is Suspended
+memorydb_cluster_auto_minor_version_upgrades,medium,memorydb,MemoryDB cluster has automatic minor version upgrades enabled,MemoryDB Cluster Has Auto Minor Version Upgrades Disabled
+memorydb_cluster_in_transit_encryption_enabled,medium,memorydb,MemoryDB cluster has in-transit encryption enabled,MemoryDB Cluster Is Not Encrypted in Transit
+mq_broker_cluster_deployment_mode,medium,mq,MQ RabbitMQ broker has cluster (multi-AZ) deployment mode,RabbitMQ Broker Does Not Use Cluster (Multi-AZ) Deployment
+neptune_cluster_backup_enabled,medium,neptune,Neptune cluster has automated backups enabled with retention period equal to or greater than the configured minimum,Neptune Cluster Backups Are Disabled or Retained Too Briefly
+neptune_cluster_deletion_protection,medium,neptune,Neptune cluster has deletion protection enabled,Neptune Cluster Has Deletion Protection Disabled
+neptune_cluster_iam_authentication_enabled,medium,neptune,Neptune cluster has IAM authentication enabled,Neptune Cluster Has IAM Authentication Disabled
+neptune_cluster_integration_cloudwatch_logs,medium,neptune,Neptune cluster has CloudWatch audit logs enabled,Neptune Cluster Does Not Send Audit Logs to CloudWatch
+neptune_cluster_multi_az,medium,neptune,Neptune cluster has Multi-AZ enabled,Neptune Cluster Is Not Multi-AZ
+neptune_cluster_snapshot_encrypted,medium,neptune,Neptune DB cluster snapshot is encrypted at rest,Neptune Cluster Snapshot Is Not Encrypted at Rest
+neptune_cluster_uses_public_subnet,medium,neptune,Neptune cluster is not using public subnets,Neptune Cluster Uses Public Subnets
+networkfirewall_deletion_protection,medium,networkfirewall,Network Firewall has deletion protection enabled,Network Firewall Has Deletion Protection Disabled
+networkfirewall_in_all_vpc,medium,networkfirewall,VPC has Network Firewall enabled,VPC Has No Network Firewall
+opensearch_service_domains_fault_tolerant_data_nodes,medium,opensearch,OpenSearch domain has at least 3 data nodes and Zone Awareness enabled,OpenSearch Domain Has Fewer Than 3 Data Nodes or No Zone Awareness
+opensearch_service_domains_fault_tolerant_master_nodes,medium,opensearch,OpenSearch domain has at least 3 dedicated master nodes,OpenSearch Domain Has Fewer Than 3 Dedicated Master Nodes
+opensearch_service_domains_internal_user_database_enabled,medium,opensearch,Amazon OpenSearch Service domain has internal user database disabled,OpenSearch Domain Has the Internal User Database Enabled
+opensearch_service_domains_use_cognito_authentication_for_kibana,medium,opensearch,Amazon OpenSearch Service domain has either Amazon Cognito or SAML authentication enabled for Kibana,OpenSearch Domain Has No Cognito or SAML Authentication for Kibana
+organizations_account_part_of_organizations,medium,organizations,AWS account is a member of an active AWS Organization,AWS Account Is Not a Member of an AWS Organization
+organizations_opt_out_ai_services_policy,medium,organizations,AWS Organization has opted out of all AI services and child accounts cannot override the policy,AWS Organization Has No Enforced AI Services Opt-Out Policy
+rds_cluster_critical_event_subscription,medium,rds,RDS cluster event subscription is enabled for maintenance and failure categories,RDS Cluster Event Subscription Misses Maintenance or Failure Events
+rds_cluster_default_admin,medium,rds,RDS cluster master username is not admin or postgres,RDS Cluster Uses the Default Master Username
+rds_cluster_deletion_protection,medium,rds,RDS cluster has deletion protection enabled,RDS Cluster Has Deletion Protection Disabled
+rds_cluster_iam_authentication_enabled,medium,rds,RDS cluster has IAM authentication enabled,RDS Cluster Has IAM Authentication Disabled
+rds_cluster_integration_cloudwatch_logs,medium,rds,RDS cluster has CloudWatch Logs export enabled,RDS Cluster Does Not Export Logs to CloudWatch
+rds_cluster_minor_version_upgrade_enabled,medium,rds,RDS cluster has automatic minor version upgrades enabled,RDS Cluster Has Auto Minor Version Upgrades Disabled
+rds_cluster_multi_az,medium,rds,RDS cluster has Multi-AZ enabled,RDS Cluster Is Not Multi-AZ
+rds_instance_backup_enabled,medium,rds,RDS instance has backup retention period greater than 0 days,RDS Instance Has Automated Backups Disabled (0-Day Retention)
+rds_instance_critical_event_subscription,medium,rds,"RDS instance event subscription is enabled for maintenance, configuration change, and failure categories","RDS Instance Event Subscription Misses Maintenance, Configuration or Failure Events"
+rds_instance_default_admin,medium,rds,RDS instance does not use the default master username (admin or postgres),RDS Instance Uses the Default Master Username
+rds_instance_deletion_protection,medium,rds,RDS instance has deletion protection enabled,RDS Instance Has Deletion Protection Disabled
+rds_instance_event_subscription_security_groups,medium,rds,RDS event subscription for DB security groups is enabled for configuration change and failure events,RDS Event Subscription Misses DB Security Group Configuration or Failure Events
+rds_instance_extended_support,medium,rds,RDS instance is not enrolled in RDS Extended Support,RDS Instance Is Enrolled in RDS Extended Support
+rds_instance_iam_authentication_enabled,medium,rds,RDS instance has IAM database authentication enabled,RDS Instance Has IAM Database Authentication Disabled
+rds_instance_integration_cloudwatch_logs,medium,rds,RDS instance exports logs to CloudWatch Logs,RDS Instance Does Not Export Logs to CloudWatch
+rds_instance_minor_version_upgrade_enabled,medium,rds,RDS instance has minor version upgrade enabled,RDS Instance Has Auto Minor Version Upgrades Disabled
+rds_instance_multi_az,medium,rds,RDS instance has Multi-AZ enabled,RDS Instance Is Not Multi-AZ
+redshift_cluster_audit_logging,medium,redshift,Redshift cluster has audit logging enabled,Redshift Cluster Audit Logging Is Disabled
+redshift_cluster_automatic_upgrades,medium,redshift,Redshift cluster has automatic version upgrade enabled,Redshift Cluster Has Automatic Version Upgrades Disabled
+redshift_cluster_enhanced_vpc_routing,medium,redshift,Redshift cluster has Enhanced VPC Routing enabled,Redshift Cluster Has Enhanced VPC Routing Disabled
+redshift_cluster_multi_az_enabled,medium,redshift,Redshift cluster has Multi-AZ enabled,Redshift Cluster Is Not Multi-AZ
+redshift_cluster_non_default_username,medium,redshift,Amazon Redshift cluster does not use the default admin username,Redshift Cluster Uses the Default Admin Username
+rolesanywhere_profile_restricts_session_permissions,medium,rolesanywhere,IAM Roles Anywhere profiles scope down the vended session permissions,IAM Roles Anywhere Profile Does Not Scope Down Session Permissions
+route53_domains_privacy_protection_enabled,medium,route53,Route 53 domain has admin contact privacy protection enabled,Route 53 Domain Has Admin Contact Privacy Protection Disabled
+route53_public_hosted_zones_cloudwatch_logging_enabled,medium,route53,Route53 public hosted zone has query logging enabled to a CloudWatch Logs log group,Route 53 Public Hosted Zone Has Query Logging Disabled
+s3_bucket_acl_prohibited,medium,s3,S3 bucket has bucket ACLs disabled,S3 Bucket Has Bucket ACLs Enabled
+s3_bucket_default_encryption,medium,s3,[DEPRECATED] S3 bucket has default server-side encryption (SSE) enabled,[DEPRECATED] S3 Bucket Has No Default Server-Side Encryption
+s3_bucket_kms_encryption,medium,s3,S3 bucket has server-side encryption with AWS KMS,S3 Bucket Is Not Encrypted With AWS KMS
+s3_bucket_no_mfa_delete,medium,s3,S3 bucket has MFA Delete enabled,S3 Bucket Has MFA Delete Disabled
+s3_bucket_object_versioning,medium,s3,S3 bucket has object versioning enabled,S3 Bucket Has Versioning Disabled
+s3_bucket_secure_transport_policy,medium,s3,S3 bucket policy denies requests over insecure transport,S3 Bucket Allows Requests Over Insecure HTTP
+s3_bucket_server_access_logging_enabled,medium,s3,S3 bucket has server access logging enabled,S3 Bucket Has Server Access Logging Disabled
+sagemaker_domain_sso_configured,medium,sagemaker,SageMaker domains use SSO authentication instead of IAM mode,SageMaker Domain Does Not Use SSO Authentication
+sagemaker_endpoint_config_kms_encryption_enabled,medium,sagemaker,SageMaker endpoint configuration is encrypted with a KMS key,SageMaker Endpoint Configuration Is Not Encrypted With a KMS Key
+sagemaker_endpoint_config_prod_variant_instances,medium,sagemaker,SageMaker endpoint configuration has all production variants with at least two initial instances,SageMaker Endpoint Production Variant Has Fewer Than Two Initial Instances
+sagemaker_models_vpc_settings_configured,medium,sagemaker,Amazon SageMaker model has VPC settings enabled,SageMaker Model Has No VPC Settings
+sagemaker_notebook_instance_root_access_disabled,medium,sagemaker,Amazon SageMaker notebook instance has root access disabled,SageMaker Notebook Instance Has Root Access Enabled
+sagemaker_training_jobs_intercontainer_encryption_enabled,medium,sagemaker,Amazon SageMaker training job has inter-container traffic encryption enabled,SageMaker Training Job Has Inter-Container Encryption Disabled
+secretsmanager_secret_rotated_periodically,medium,secretsmanager,AWS Secrets Manager secret is rotated within the configured maximum number of days,Secrets Manager Secret Has Not Been Rotated Within the Configured Days
+secretsmanager_secret_unused,medium,secretsmanager,Secrets Manager secret has been accessed within the last 90 days,Secrets Manager Secret Has Not Been Accessed in the Last 90 Days
+ses_identity_dkim_enabled,medium,ses,SES identity has DKIM signing enabled,SES Identity Does Not Have DKIM Signing Enabled and Verified
+shield_advanced_protection_in_associated_elastic_ips,medium,shield,Elastic IP address is protected by AWS Shield Advanced,Elastic IP Address Is Not Protected by AWS Shield Advanced
+shield_advanced_protection_in_classic_load_balancers,medium,shield,Classic Load Balancer is protected by AWS Shield Advanced,Classic Load Balancer Is Not Protected by AWS Shield Advanced
+shield_advanced_protection_in_cloudfront_distributions,medium,shield,CloudFront distribution is protected by AWS Shield Advanced,CloudFront Distribution Is Not Protected by AWS Shield Advanced
+shield_advanced_protection_in_global_accelerators,medium,shield,Global Accelerator accelerator is protected by AWS Shield Advanced,Global Accelerator Is Not Protected by AWS Shield Advanced
+shield_advanced_protection_in_internet_facing_load_balancers,medium,shield,Internet-facing Application Load Balancer is protected by AWS Shield Advanced,Internet-Facing Application Load Balancer Is Not Protected by AWS Shield Advanced
+shield_advanced_protection_in_route53_hosted_zones,medium,shield,Route53 hosted zone is protected by AWS Shield Advanced,Route 53 Hosted Zone Is Not Protected by AWS Shield Advanced
+sqs_queues_server_side_encryption_enabled,medium,sqs,SQS queue has server-side encryption enabled,SQS Queue Has Server-Side Encryption Disabled
+ssmincidents_enabled_with_plans,medium,ssmincidents,SSM Incidents replication set is ACTIVE and has at least one response plan,SSM Incident Manager Is Not Active or Has No Response Plan
+stepfunctions_statemachine_encrypted_with_cmk,medium,stepfunctions,Step Functions state machine is encrypted at rest with a customer-managed KMS key,Step Functions State Machine Is Not Encrypted With a Customer-Managed KMS Key
+stepfunctions_statemachine_logging_enabled,medium,stepfunctions,Step Functions state machine has logging enabled,Step Functions State Machine Logging Is Disabled
+storagegateway_fileshare_encryption_enabled,medium,storagegateway,Storage Gateway file share is encrypted with KMS CMK,Storage Gateway File Share Is Not Encrypted With a KMS CMK
+storagegateway_gateway_fault_tolerant,medium,storagegateway,AWS Storage Gateway gateway is not hosted on EC2,Storage Gateway Is Hosted on EC2 and May Not Be Fault Tolerant
+trustedadvisor_errors_and_warnings,medium,trustedadvisor,Trusted Advisor check has no errors or warnings,Trusted Advisor Check Has Errors or Warnings
+vpc_different_regions,medium,vpc,VPCs are present in more than one region,VPCs Exist in Only One Region
+vpc_endpoint_for_ec2_enabled,medium,vpc,VPC has an Amazon EC2 VPC endpoint,VPC Has No Amazon EC2 VPC Endpoint
+vpc_endpoint_multi_az_enabled,medium,vpc,Amazon VPC interface endpoint has subnets in multiple Availability Zones,VPC Interface Endpoint Subnets Are in a Single Availability Zone
+vpc_flow_logs_enabled,medium,vpc,VPC flow logs are enabled,VPC Flow Logs Are Not Enabled
+vpc_peering_routing_tables_with_least_privilege,medium,vpc,VPC peering connection route tables do not include 0.0.0.0/0 or entire requester/accepter VPC CIDR routes,VPC Peering Route Tables Allow Overly Broad Routes
+vpc_subnet_different_az,medium,vpc,VPC has subnets in more than one Availability Zone,VPC Does Not Have Subnets in More Than One Availability Zone
+vpc_subnet_separate_private_public,medium,vpc,VPC has both public and private subnets,VPC Does Not Have Both Public and Private Subnets
+vpc_vpn_connection_tunnels_up,medium,vpc,AWS Site-to-Site VPN connection has both tunnels up,Site-to-Site VPN Connection Has a Tunnel Down
+waf_global_rule_with_conditions,medium,waf,AWS WAF Classic Global rule has at least one condition,AWS WAF Classic Global Rule Has No Conditions
+waf_global_webacl_logging_enabled,medium,waf,AWS WAF Classic Global Web ACL has logging enabled,AWS WAF Classic Global Web ACL Logging Is Disabled
+waf_global_webacl_with_rules,medium,waf,AWS WAF Classic global Web ACL has at least one rule or rule group,AWS WAF Classic Global Web ACL Has No Rules or Rule Groups
+waf_regional_rule_with_conditions,medium,waf,AWS WAF Classic Regional rule has at least one condition,AWS WAF Classic Regional Rule Has No Conditions
+waf_regional_rulegroup_not_empty,medium,waf,AWS WAF Classic Regional rule group has at least one rule,AWS WAF Classic Regional Rule Group Has No Rules
+waf_regional_webacl_logging_enabled,medium,waf,AWS WAF Classic Regional Web ACL has logging enabled,AWS WAF Classic Regional Web ACL Logging Is Disabled
+waf_regional_webacl_with_rules,medium,waf,AWS WAF Classic Regional Web ACL has at least one rule or rule group,AWS WAF Classic Regional Web ACL Has No Rules or Rule Groups
+wafv2_webacl_logging_enabled,medium,wafv2,AWS WAFv2 Web ACL has logging enabled,AWS WAFv2 Web ACL Logging Is Disabled
+wafv2_webacl_managed_rule_groups_enabled,medium,wafv2,WAFv2 Web ACL uses managed rule groups,AWS WAFv2 Web ACL Uses No Managed Rule Groups
+wafv2_webacl_rule_logging_enabled,medium,wafv2,AWS WAFv2 Web ACL has Amazon CloudWatch metrics enabled for all rules and rule groups,AWS WAFv2 Web ACL Has Rules Without CloudWatch Metrics
+wellarchitected_workload_no_high_or_medium_risks,medium,wellarchitected,AWS Well-Architected Tool workload has no high or medium risks,Well-Architected Workload Has High or Medium Risks
+accessanalyzer_enabled,low,accessanalyzer,IAM Access Analyzer is enabled,IAM Access Analyzer Is Not Enabled
+accessanalyzer_enabled_without_findings,low,accessanalyzer,IAM Access Analyzer analyzer is active and has no active findings,IAM Access Analyzer Has Active Findings
+acmpca_certificate_authority_pqc_key_algorithm,low,acmpca,AWS Private CA certificate authorities use a post-quantum (ML-DSA) key algorithm,AWS Private CA Does Not Use a Post-Quantum (ML-DSA) Key Algorithm
+apigateway_domain_name_pqc_tls_enabled,low,apigateway,API Gateway custom domain names use a post-quantum TLS security policy,API Gateway Custom Domain Does Not Use a Post-Quantum TLS Policy
+apigateway_restapi_tracing_enabled,low,apigateway,API Gateway REST API stage has X-Ray tracing enabled,API Gateway REST API Stage Has X-Ray Tracing Disabled
+autoscaling_group_elb_health_check_enabled,low,autoscaling,Auto Scaling group associated with a load balancer has ELB health checks enabled,Auto Scaling Group Behind a Load Balancer Does Not Use ELB Health Checks
+awslambda_function_inside_vpc,low,awslambda,Lambda function is deployed inside a VPC,Lambda Function Is Not Deployed Inside a VPC
+awslambda_function_invoke_api_operations_cloudtrail_logging_enabled,low,awslambda,Lambda function Invoke API calls are recorded by CloudTrail,Lambda Function Invoke Calls Are Not Recorded by CloudTrail
+backup_plans_exist,low,backup,At least one AWS Backup plan exists,No AWS Backup Plan Exists
+backup_reportplans_exist,low,backup,At least one AWS Backup report plan exists,No AWS Backup Report Plan Exists
+backup_vaults_exist,low,backup,At least one AWS Backup vault exists,No AWS Backup Vault Exists
+bedrock_prompt_management_exists,low,bedrock,Amazon Bedrock Prompt Management prompts exist in the region,No Bedrock Prompt Management Prompts Exist in the Region
+cloudfront_distributions_field_level_encryption_enabled,low,cloudfront,CloudFront distribution has Field Level Encryption enabled,CloudFront Distribution Has Field-Level Encryption Disabled
+cloudfront_distributions_geo_restrictions_enabled,low,cloudfront,CloudFront distribution has Geo restrictions enabled,CloudFront Distribution Has Geo Restrictions Disabled
+cloudfront_distributions_https_sni_enabled,low,cloudfront,CloudFront distribution serves HTTPS requests using SNI,CloudFront Distribution Does Not Serve HTTPS Using SNI
+cloudfront_distributions_multiple_origin_failover_configured,low,cloudfront,CloudFront distribution has origin failover configured with at least two origins,CloudFront Distribution Has No Origin Failover With at Least Two Origins
+cloudfront_distributions_pqc_tls_enabled,low,cloudfront,CloudFront distributions enforce a post-quantum TLS 1.3 security policy,CloudFront Distribution Does Not Enforce a Post-Quantum TLS 1.3 Policy
+cloudfront_distributions_using_deprecated_ssl_protocols,low,cloudfront,"CloudFront distribution does not use SSLv3, TLSv1, or TLSv1.1 for origin connections","CloudFront Distribution Uses SSLv3, TLSv1 or TLSv1.1 for Origin Connections"
+cloudtrail_cloudwatch_logging_enabled,low,cloudtrail,CloudTrail trail has delivered logs to CloudWatch Logs in the last 24 hours,CloudTrail Trail Has Not Delivered Logs to CloudWatch in the Last 24 Hours
+cloudtrail_insights_exist,low,cloudtrail,CloudTrail trail has Insights enabled,CloudTrail Trail Does Not Have Insights Enabled
+cloudtrail_multi_region_enabled_logging_management_events,low,cloudtrail,CloudTrail trail logs management events for read and write operations,CloudTrail Does Not Log Read and Write Management Events
+cloudtrail_s3_dataevents_read_enabled,low,cloudtrail,CloudTrail trail records S3 object-level read events for all S3 buckets,CloudTrail Does Not Record S3 Object-Level Read Events
+cloudtrail_s3_dataevents_write_enabled,low,cloudtrail,CloudTrail trail records all S3 object-level API operations for all buckets,CloudTrail Does Not Record S3 Object-Level Write Events
+codebuild_project_s3_logs_encrypted,low,codebuild,CodeBuild project S3 logs are encrypted at rest,CodeBuild Project S3 Logs Are Not Encrypted at Rest
+directoryservice_directory_snapshots_limit,low,directoryservice,Directory Service directory has adequate remaining manual snapshot quota,Directory Service Is at or Near Its Manual Snapshot Limit
+ec2_client_vpn_endpoint_connection_logging_enabled,low,ec2,EC2 Client VPN endpoint has client connection logging enabled,EC2 Client VPN Endpoint Has Connection Logging Disabled
+ec2_elastic_ip_unassigned,low,ec2,Elastic IP is associated with an instance or network interface,Elastic IP Is Not Associated With an Instance or Network Interface
+ec2_instance_detailed_monitoring_enabled,low,ec2,EC2 instance has detailed monitoring enabled,EC2 Instance Has Detailed Monitoring Disabled
+ec2_instance_stopped_older_than_specific_days,low,ec2,EC2 instance has not been stopped longer than the configured maximum days,EC2 Instance Has Been Stopped Longer Than the Configured Maximum
+ec2_instance_uses_single_eni,low,ec2,EC2 instance has no more than one Elastic Network Interface (ENI) attached,EC2 Instance Has More Than One Elastic Network Interface (ENI)
+ec2_networkacl_unused,low,ec2,Non-default network ACL is associated with a subnet,Non-Default Network ACL Is Not Associated With Any Subnet
+ec2_securitygroup_not_used,low,ec2,Non-default EC2 security group is in use,Non-Default Security Group Is Not in Use
+ecr_repositories_lifecycle_policy_enabled,low,ecr,ECR repository has a lifecycle policy configured,ECR Repository Has No Lifecycle Policy
+ecs_task_definitions_logging_block_mode,low,ecs,ECS task definition has container logging in non-blocking mode,ECS Task Definition Uses Blocking Mode for Container Logging
+elasticbeanstalk_environment_enhanced_health_reporting,low,elasticbeanstalk,Elastic Beanstalk environment has enhanced health reporting enabled,Elastic Beanstalk Environment Has Enhanced Health Reporting Disabled
+elbv2_listener_fips_tls_enabled,low,elbv2,ELBv2 HTTPS/TLS listeners use a FIPS TLS security policy,ELBv2 Listener Does Not Use a FIPS TLS Security Policy
+elbv2_listener_pqc_tls_enabled,low,elbv2,ELBv2 HTTPS/TLS listeners use a post-quantum TLS security policy,ELBv2 Listener Does Not Use a Post-Quantum TLS Security Policy
+fsx_file_system_copy_tags_to_backups_enabled,low,fsx,FSx file system has copy tags to backups enabled,FSx File System Does Not Copy Tags to Backups
+fsx_file_system_copy_tags_to_volumes_enabled,low,fsx,FSx file system has copy tags to volumes enabled,FSx File System Does Not Copy Tags to Volumes
+fsx_windows_file_system_multi_az_enabled,low,fsx,FSx Windows file system is configured for Multi-AZ deployment,FSx Windows File System Is Not Multi-AZ
+iam_check_saml_providers_sts,low,iam,IAM SAML provider exists in the account,No IAM SAML Provider Exists in the Account
+iam_password_policy_lowercase,low,iam,IAM password policy requires at least one lowercase letter,IAM Password Policy Does Not Require a Lowercase Letter
+iam_policy_attached_only_to_group_or_roles,low,iam,IAM user has no inline or attached policies,IAM User Has Policies Attached Directly
+iam_securityaudit_role_created,low,iam,At least one IAM role has the SecurityAudit AWS managed policy attached,No IAM Role Has the SecurityAudit Policy Attached
+iam_support_role_created,low,iam,At least one IAM role has the AWSSupportAccess managed policy attached,No IAM Role Has the AWSSupportAccess Policy Attached
+kms_cmk_are_used,low,kms,KMS customer managed key is enabled or scheduled for deletion,KMS Customer-Managed Key Is Disabled and Not in Use
+lightsail_static_ip_unused,low,lightsail,Lightsail static IP is associated with an instance,Lightsail Static IP Is Not Associated With Any Instance
+mq_broker_active_deployment_mode,low,mq,Apache ActiveMQ broker is configured in active/standby Multi-AZ deployment mode,ActiveMQ Broker Is Not in Active/Standby Multi-AZ Mode
+mq_broker_auto_minor_version_upgrades,low,mq,Amazon MQ broker has automated minor version upgrades enabled,Amazon MQ Broker Has Auto Minor Version Upgrades Disabled
+mq_broker_logging_enabled,low,mq,"MQ broker has general logging enabled and, for ActiveMQ, audit logging enabled",Amazon MQ Broker Logging Is Disabled
+neptune_cluster_copy_tags_to_snapshots,low,neptune,Neptune DB cluster is configured to copy tags to snapshots.,Neptune Cluster Does Not Copy Tags to Snapshots
+opensearch_service_domains_cloudwatch_logging_enabled,low,opensearch,Amazon OpenSearch Service domain publishes search and index slow logs to CloudWatch Logs,OpenSearch Domain Does Not Publish Slow Logs to CloudWatch
+organizations_tags_policies_enabled_and_attached,low,organizations,AWS Organization has tag policies enabled and attached,AWS Organization Has No Tag Policies Enabled and Attached
+rds_cluster_backtrack_enabled,low,rds,RDS Aurora MySQL cluster has Backtrack enabled,RDS Aurora MySQL Cluster Has Backtrack Disabled
+rds_cluster_copy_tags_to_snapshots,low,rds,RDS DB cluster has copy tags to snapshots enabled,RDS Cluster Does Not Copy Tags to Snapshots
+rds_cluster_non_default_port,low,rds,RDS cluster uses a non-default port for its database engine,RDS Cluster Uses the Default Database Port
+rds_instance_copy_tags_to_snapshots,low,rds,RDS DB instance has copy tags to snapshots enabled,RDS Instance Does Not Copy Tags to Snapshots
+rds_instance_enhanced_monitoring_enabled,low,rds,RDS instance has enhanced monitoring enabled,RDS Instance Has Enhanced Monitoring Disabled
+rds_instance_event_subscription_parameter_groups,low,rds,RDS DB parameter group event subscription is enabled and subscribes to configuration change events or all categories,RDS Has No Event Subscription for Parameter Group Changes
+rds_instance_non_default_port,low,rds,RDS instance uses a non-default port for its engine,RDS Instance Uses the Default Database Port
+redshift_cluster_non_default_database_name,low,redshift,Redshift cluster does not use the default database name dev,Redshift Cluster Uses the Default Database Name 'dev'
+resourceexplorer2_indexes_found,low,resourceexplorer2,Resource Explorer indexes exist,No Resource Explorer Index Exists
+rolesanywhere_trust_anchor_pqc_pki,low,rolesanywhere,IAM Roles Anywhere trust anchors are backed by a post-quantum (ML-DSA) PKI,IAM Roles Anywhere Trust Anchor Is Not Backed by a Post-Quantum (ML-DSA) PKI
+s3_bucket_cross_region_replication,low,s3,S3 bucket has cross-region replication configured to a bucket in a different region,S3 Bucket Has No Cross-Region Replication to Another Region
+s3_bucket_event_notifications_enabled,low,s3,S3 bucket has event notifications enabled,S3 Bucket Has Event Notifications Disabled
+s3_bucket_lifecycle_enabled,low,s3,S3 bucket has a lifecycle configuration enabled,S3 Bucket Has No Lifecycle Configuration
+s3_bucket_object_lock,low,s3,S3 bucket has Object Lock enabled,S3 Bucket Has Object Lock Disabled
+s3_bucket_object_public,low,s3,Spot-check S3 bucket objects for public ACLs,S3 Bucket Has Objects With Public ACLs
+sagemaker_clarify_exists,low,sagemaker,Amazon SageMaker Clarify processing jobs exist in the region,No SageMaker Clarify Processing Jobs Exist in the Region
+sagemaker_models_monitor_enabled,low,sagemaker,Amazon SageMaker has a monitoring schedule scheduled,No Active SageMaker Model Monitoring Schedule Exists
+sagemaker_models_registry_in_use,low,sagemaker,Amazon SageMaker Model Registry should have at least one approved model package,SageMaker Model Registry Has No Approved Model Packages
+transfer_server_fips_security_policy_enabled,low,transfer,AWS Transfer Family server uses a FIPS security policy,Transfer Family Server Does Not Use a FIPS Security Policy
+transfer_server_pqc_ssh_kex_enabled,low,transfer,AWS Transfer Family server uses a post-quantum hybrid SSH key exchange security policy,Transfer Family Server Does Not Use a Post-Quantum SSH Key Exchange Policy
+trustedadvisor_premium_support_plan_subscribed,low,trustedadvisor,AWS account is subscribed to an AWS Premium Support plan,AWS Account Has No Premium Support Plan
+kms_key_enclave_attestation_no_deployment_binding,informational,kms,KMS enclave key attestation binds a specific deployment context,KMS Enclave Key Attestation Is Not Bound to a Specific Deployment

@@ -137,7 +137,20 @@ Your browser opens <http://127.0.0.1:8000>.
 - **Scan history**: past scans, each with its report. Scans can be deleted.
 - **Scan messages**: requests that AWS refused because of missing permissions. A "pass" for those checks may not cover every resource.
 
-Prowler check titles describe the safe setting. A failed check means some resources don't meet it. For example, if "EBS snapshot is not public" failed, at least one snapshot is public.
+### Problem headings
+
+Prowler's own check titles describe the safe setting, for example "EBS snapshot is not public". When a check fails, the dashboard, the Word report and the exports show a heading that names the problem instead, for example **"EBS Snapshot Is Publicly Shared"**. Prowler's title is still shown next to it (as "Prowler check"), and passed results keep Prowler's title.
+
+The headings for all 687 checks are in [`awsscan/data/issue_titles.csv`](awsscan/data/issue_titles.csv), one row per check:
+
+| Column | Meaning |
+|---|---|
+| `check_id` | Prowler check ID |
+| `severity`, `service` | From Prowler, to help sorting and review |
+| `prowler_title` | Prowler's title (the safe setting) |
+| `issue_title` | The heading shown when the check fails |
+
+To change a heading, edit `issue_title` (for example in Excel, saved as CSV UTF-8) and restart the dashboard. Old scans and their reports pick up the change too, because headings are looked up when a page or report is built. Run `pytest` afterwards: the tests check that every check has exactly one heading, that headings are in Title Case, under 100 characters, unique, and keep the ports, days and versions from Prowler's title.
 
 ## The Word report
 
@@ -145,7 +158,7 @@ Prowler check titles describe the safe setting. A failed check means some resour
 
 - Cover page with the account, scope, scan times and overall risk
 - Summary: failed findings by severity, the checks to fix first, failures per service, and how to read the report
-- One section per failed check: **Summary**, **Impact**, **Remediation**, then (optionally) the AWS console steps and the AWS CLI command, links and the affected resources (the first 50 per check; the CSV export has all of them)
+- One section per failed check, headed with the problem found (for example "2.1 [CRITICAL] EBS Snapshot Is Publicly Shared"): **Summary**, **Impact**, **Remediation**, then (optionally) the AWS console steps and the AWS CLI command, links and the affected resources (the first 50 per check; the CSV export has all of them)
 - Appendices: checks that need manual review, permission errors during the scan, and how the scan was done
 
 When you click **Download Word report**, the dashboard first asks whether to include the hands-on fix steps (the AWS console walkthrough and the AWS CLI command). Choose **No** for a shorter report with just the summary, impact and remediation text; the step-by-step instructions are left out.
@@ -203,13 +216,15 @@ awsscan/
   report.py       Word report
   exports.py      CSV and JSON exports
   textfmt.py      safe rendering of Prowler's Markdown texts
+  issue_titles.py problem headings for failed checks (Title Case rules, lookup, search)
+  data/issue_titles.csv  the 687 problem headings
   demo.py         simulated AWS account for demo mode
   web/            FastAPI app, HTML templates, CSS and JavaScript
 iam/              optional extra read-only IAM policy
 tests/
 ```
 
-Prowler is pinned to an exact version because the scanner uses its Python API. To upgrade, change the version in `pyproject.toml`, reinstall, and run the tests.
+Prowler is pinned to an exact version because the scanner uses its Python API. To upgrade, change the version in `pyproject.toml`, reinstall, and run the tests. If the new Prowler version adds, removes or renames checks, `tests/test_issue_titles.py` lists exactly which rows of `awsscan/data/issue_titles.csv` to add, remove or review. Until a new check gets a heading, it is shown as "Failed: <Prowler title>".
 
 ## Credits
 
