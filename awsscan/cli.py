@@ -12,6 +12,7 @@ import os
 import socket
 import sys
 import threading
+import urllib.request
 import webbrowser
 from pathlib import Path
 
@@ -56,6 +57,16 @@ def _port_is_free(port: int) -> bool:
     return True
 
 
+def _dashboard_running_on(port: int) -> bool:
+    """True if this port already serves the scanner's dashboard (for example, started twice)."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never send this to a proxy
+    try:
+        with opener.open(f"http://{HOST}:{port}/", timeout=3) as response:
+            return b"AWS Misconfiguration Scanner" in response.read(50_000)
+    except (OSError, ValueError):
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     multiprocessing.freeze_support()
     args_list = list(sys.argv[1:] if argv is None else argv)
@@ -73,7 +84,13 @@ def main(argv: list[str] | None = None) -> int:
     isolate_aws_environment(data_dir)
 
     if not _port_is_free(args.port):
-        print(f"Port {args.port} is already in use. Start with another port, for example:"
+        if _dashboard_running_on(args.port):
+            url = f"http://{HOST}:{args.port}/"
+            print(f"The dashboard is already running at {url}")
+            if not args.no_browser:
+                webbrowser.open(url)
+            return 0
+        print(f"Port {args.port} is already in use by another program. Start with another port, for example:"
               f"\n  awsscan {args.command} --port {args.port + 10}", file=sys.stderr)
         return 1
 
