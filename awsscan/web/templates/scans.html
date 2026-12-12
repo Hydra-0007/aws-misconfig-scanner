@@ -19,7 +19,7 @@
         <td>{{ scan.regions|regions_label }}</td>
         <td>{{ m.scan_badge(scan.status) }}{% if scan.status in ('queued', 'running') %} {{ scan.progress|int }}%{% endif %}</td>
         <td>{{ scan.failed|number }} {{ m.severity_counts(scan) }}</td>
-        <td class="nowrap">{% if scan.status not in ('queued', 'running') and scan.failed is not none %}<a href="/scans/{{ scan.id }}/report.docx">Word report</a>{% endif %}</td>
+        <td class="nowrap">{% if scan.status not in ('queued', 'running') and scan.failed is not none %}<a href="/scans/{{ scan.id }}/report">Word report</a>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

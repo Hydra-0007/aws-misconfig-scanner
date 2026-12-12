@@ -41,6 +41,22 @@ def test_word_report_contents(tmp_path):
     assert "<BUCKET_NAME>" in text  # placeholders from Prowler stay literal
     assert "\x07" not in text
     assert "Appendix C. About this scan" in headings
+    # Finding section labels (renamed from What was checked / Why it matters / How to fix it)
+    for label in ("Summary", "Impact", "Remediation", "Steps in the AWS console", "AWS CLI"):
+        assert label in text, label
+
+
+def test_report_without_steps_omits_console_and_cli(tmp_path):
+    db, scan_id = seeded(tmp_path)
+    without = "\n".join(p.text for p in
+                        docx.Document(io.BytesIO(report.build_report(db, scan_id, include_steps=False))).paragraphs)
+    assert "Remediation" in without and "Impact" in without  # the text sections stay
+    assert "Steps in the AWS console" not in without
+    assert "AWS CLI" not in without
+    with_steps = "\n".join(p.text for p in
+                           docx.Document(io.BytesIO(report.build_report(db, scan_id, include_steps=True))).paragraphs)
+    assert "Steps in the AWS console" in with_steps
+    assert "AWS CLI" in with_steps
 
 
 def test_report_filename(tmp_path):

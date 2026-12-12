@@ -381,10 +381,18 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
 
     # ------------------------------------------------------------- downloads
 
-    @app.get("/scans/{scan_id}/report.docx")
-    def report_docx(scan_id: int):
+    @app.get("/scans/{scan_id}/report", response_class=HTMLResponse)
+    def report_options(request: Request, scan_id: int):
+        # Ask, before building the file, whether to include the hands-on fix
+        # steps (AWS console walkthrough and AWS CLI command).
         scan = finished_scan(scan_id)
-        content = report.build_report(db, scan_id)
+        return render(request, "report_options.html", nav="history", scan=scan, summary=db.summary(scan_id))
+
+    @app.get("/scans/{scan_id}/report.docx")
+    def report_docx(scan_id: int, steps: str = "yes"):
+        scan = finished_scan(scan_id)
+        include_steps = steps != "no"
+        content = report.build_report(db, scan_id, include_steps=include_steps)
         return Response(
             content, media_type=DOCX_MEDIA_TYPE,
             headers={"Content-Disposition": f'attachment; filename="{report.filename(scan)}"'},
