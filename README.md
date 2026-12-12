@@ -30,7 +30,7 @@ Browser --> Dashboard (FastAPI, only on 127.0.0.1) --> Scan process (Prowler) --
 - About 2.5 GB of free disk space (Prowler installs SDKs for many clouds)
 - Internet access to reach AWS
 
-**Windows:** some file paths inside Prowler are longer than the old 260-character Windows limit, so the install fails unless long paths are turned on. Run this once in PowerShell as administrator, then open a new terminal:
+**Windows:** some file paths inside Prowler are longer than the old 260-character Windows limit, so the install fails unless long paths are turned on. `start-windows.bat` checks this and offers to turn them on for you. To do it by hand, run this once in PowerShell as administrator, then open a new terminal:
 
 ```powershell
 New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
@@ -40,6 +40,19 @@ Alternatively, run everything inside WSL (Ubuntu), which doesn't have this limit
 
 ## Install
 
+### Windows: one click
+
+Clone the repository (or download it as a ZIP and unzip it), then double-click **`start-windows.bat`**. The first time, it:
+
+1. Checks that Windows long file paths are on, and offers to turn them on. This needs administrator rights.
+2. Finds Python 3.10 to 3.13. If none is installed, it tells you where to get it.
+3. Creates the `.venv` folder and installs everything. This takes a few minutes.
+4. Starts the dashboard and opens your browser.
+
+After that, double-click it again whenever you want to use the scanner. It starts in seconds and only reinstalls when `pyproject.toml` changes, for example after an update. **`demo-windows.bat`** does the same in demo mode. Keep the black window open while you use the scanner. Closing it stops the dashboard. If you double-click while the dashboard is already running, the browser simply opens it again.
+
+### macOS, Linux, or by hand
+
 ```bash
 git clone https://github.com/Hydra-0007/aws-misconfig-scanner.git
 cd aws-misconfig-scanner
@@ -48,7 +61,15 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e .
 ```
 
-The install downloads Prowler and its dependencies, which takes a few minutes the first time.
+The install downloads Prowler and its dependencies, which takes a few minutes the first time. You only do this once. After that, start the scanner with:
+
+```bash
+cd aws-misconfig-scanner
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+awsscan
+```
+
+Or skip the activation and run `.venv/bin/awsscan` (Windows: `.venv\Scripts\awsscan`). Run `pip install -e .` again only if an update changes `pyproject.toml`.
 
 ## Try it first without AWS (demo mode)
 
@@ -168,6 +189,8 @@ pytest
 The tests take about 20 seconds. One of them runs a real Prowler scan in a separate process against the simulated account and checks the results, the Word report, and that the secret key is nowhere in the stored data.
 
 ```text
+start-windows.bat one-click setup and start for Windows
+demo-windows.bat  the same, in demo mode
 awsscan/
   cli.py          command line
   settings.py     data folder, isolation from local AWS settings
