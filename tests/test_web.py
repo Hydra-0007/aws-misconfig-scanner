@@ -178,6 +178,31 @@ def test_report_download_asks_before_building(make_client):
         assert download.content[:2] == b"PK"
 
 
+def test_delete_button_in_history_removes_the_scan(make_client):
+    client = make_client()
+    check = make_check("s3_bucket_public_access", "S3 bucket is not public", "s3", "critical")
+    seed_scan(client.db, [check], [make_finding(check, "bucket-a")])
+    seed_scan(client.db, [check], [make_finding(check, "bucket-b")])
+    history = client.get("/scans")
+    assert history.status_code == 200
+    assert 'action="/scans/1/delete"' in history.text and 'action="/scans/2/delete"' in history.text
+    # Delete scan 1 from the history page.
+    response = client.post("/scans/1/delete", data={"csrf_token": csrf_token(client)})
+    assert response.status_code == 303 and response.headers["location"] == "/scans"
+    assert client.db.get_scan(1) is None
+    assert client.db.get_scan(2) is not None
+
+
+def test_running_scan_cannot_be_deleted(make_client):
+    client = make_client()
+    check = make_check("s3_bucket_public_access", "S3 bucket is not public", "s3", "critical")
+    seed_scan(client.db, [check], [make_finding(check, "bucket-a")], status="running")
+    # No delete form for a running scan in the history, and the route refuses it.
+    assert 'action="/scans/1/delete"' not in client.get("/scans").text
+    assert client.post("/scans/1/delete", data={"csrf_token": csrf_token(client)}).status_code == 409
+    assert client.db.get_scan(1) is not None
+
+
 def test_status_endpoint_reports_progress(make_client):
     client = make_client()
     check = make_check("iam_root_mfa_enabled", "Root account has MFA enabled", "iam", "critical")
