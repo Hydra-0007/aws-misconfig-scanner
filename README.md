@@ -132,7 +132,7 @@ Your browser opens <http://127.0.0.1:8000>.
 
 - **Overview**: failed findings by severity, pass rate, the checks to fix first, failures per service, a trend across scans, and what changed since the previous scan.
 - **Failed checks**: every failed check, most severe first, with filters for severity and service.
-- **Check page**: what the check looks at, why it matters, how to fix it (console steps, AWS CLI command, Terraform and CloudFormation examples), links, compliance frameworks, and the affected resources.
+- **Check page**: summary, impact and remediation (console steps, AWS CLI command, Terraform and CloudFormation examples), links, compliance frameworks, and the affected resources.
 - **All results**: every result (failed, passed, manual review, muted) with filters and search.
 - **Scan history**: past scans, each with its report. Scans can be deleted.
 - **Scan messages**: requests that AWS refused because of missing permissions. A "pass" for those checks may not cover every resource.

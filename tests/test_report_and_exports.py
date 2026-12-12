@@ -68,8 +68,12 @@ def test_report_filename(tmp_path):
 def test_csv_export_blocks_formula_injection(tmp_path):
     db, scan_id = seeded(tmp_path)
     content = "".join(exports.csv_chunks(db, db.get_scan(scan_id))).lstrip("\ufeff")
-    rows = list(csv.DictReader(io.StringIO(content)))
+    reader = csv.DictReader(io.StringIO(content))
+    rows = list(reader)
     assert len(rows) == 64
+    # CSV column labels match the report/dashboard wording.
+    assert "Impact" in reader.fieldnames and "Remediation" in reader.fieldnames
+    assert "Why it matters" not in reader.fieldnames and "How to fix" not in reader.fieldnames
     evil = [r for r in rows if "HYPERLINK" in r["Resource name"]][0]
     assert evil["Resource name"].startswith("'=")
     assert {r["Result"] for r in rows} == {"FAIL", "PASS", "MUTED"}

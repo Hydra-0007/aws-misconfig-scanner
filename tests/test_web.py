@@ -149,6 +149,19 @@ def test_pages_render_and_escape_aws_data(make_client):
     assert client.get("/scans/42").status_code == 404
 
 
+def test_check_page_uses_aligned_section_labels(make_client):
+    client = make_client()
+    check = make_check("s3_bucket_public_access", "S3 bucket is not public", "s3", "critical")
+    seed_scan(client.db, [check], [make_finding(check, "bucket-a")])
+    page = client.get("/scans/1/checks/s3_bucket_public_access")
+    assert page.status_code == 200
+    assert "<h2>Summary</h2>" in page.text
+    assert "<h2>Impact</h2>" in page.text
+    assert "<h2>Remediation</h2>" in page.text
+    for old in ("What this check looks at", "Why it matters", "How to fix it"):
+        assert old not in page.text, old
+
+
 def test_report_download_asks_before_building(make_client):
     client = make_client()
     check = make_check("s3_bucket_public_access", "S3 bucket is not public", "s3", "critical")
