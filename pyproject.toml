@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aws-misconfig-scanner"
+version = "0.1.0"
+description = "Local dashboard that scans your AWS account for security misconfigurations and creates a Word (DOCX) report."
+readme = "README.md"
+# Prowler supports Python 3.10 to 3.13.
+requires-python = ">=3.10,<3.14"
+dependencies = [
+  # Prowler is pinned exactly because the scanner uses its Python API.
+  # Upgrade it on purpose and run the tests afterwards.
+  "prowler==5.55.0",
+  "fastapi==0.168.0",
+  "uvicorn==0.56.0",
+  "jinja2==3.1.6",
+  "python-multipart==0.0.34",
+  "python-docx==1.2.0",
+  # Simulated AWS for demo mode. Same version Prowler tests with.
+  "moto==5.1.11",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==9.2.0",
+  # Starlette's test client uses httpx2 (the successor of httpx).
+  "httpx2==2.18.1",
+]
+
+[project.scripts]
+awsscan = "awsscan.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["awsscan*"]
+
+[tool.setuptools.package-data]
+awsscan = ["web/templates/*.html", "web/static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Prowler installs Dash, which registers a pytest plugin these tests don't use.
+addopts = "-p no:cacheprovider -p no:dash"

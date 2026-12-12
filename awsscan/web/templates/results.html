@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Results · scan #{{ scan.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>All results</h1>
+    <div class="sub"><a href="/scans/{{ scan.id }}">Scan #{{ scan.id }}</a> · account {{ scan.account_id }} · {{ scan.finished_at|dt }}</div>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="/scans/{{ scan.id }}/export.csv">Download CSV</a>
+    <a class="btn btn-primary" href="/scans/{{ scan.id }}/report.docx">Download Word report</a>
+  </div>
+</div>
+
+<form class="filters card" method="get">
+  <div class="field">
+    <label for="status">Result</label>
+    <select id="status" name="status" data-autosubmit>
+      {% for key, label in [('failed', 'Failed'), ('passed', 'Passed'), ('manual', 'Manual review'), ('muted', 'Muted'), ('all', 'All results')] %}
+      <option value="{{ key }}" {{ 'selected' if filters.status == key else '' }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="severity">Severity</label>
+    <select id="severity" name="severity" data-autosubmit>
+      <option value="">All severities</option>
+      {% for sev in severities %}<option value="{{ sev }}" {{ 'selected' if filters.severity == sev else '' }}>{{ sev|capitalize }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="service">Service</label>
+    <select id="service" name="service" data-autosubmit>
+      <option value="">All services</option>
+      {% for service in options.services %}<option value="{{ service }}" {{ 'selected' if filters.service == service else '' }}>{{ service }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="region">Region</label>
+    <select id="region" name="region" data-autosubmit>
+      <option value="">All regions</option>
+      {% for region in options.regions %}<option value="{{ region }}" {{ 'selected' if filters.region == region else '' }}>{{ region }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field grow">
+    <label for="q">Search</label>
+    <input type="search" id="q" name="q" value="{{ filters.q }}" placeholder="Resource name, ARN, details or check">
+  </div>
+  <button class="btn btn-ghost" type="submit">Filter</button>
+</form>
+
+<div class="card">
+  {% if rows %}
+  <table class="data">
+    <thead><tr><th>Result</th><th>Severity</th><th>Check</th><th>Resource</th><th>Region</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td>{{ m.result_badge(row.status, row.muted) }}</td>
+        <td>{{ m.sev_badge(row.severity) }}</td>
+        <td><a href="/scans/{{ scan.id }}/checks/{{ row.check_id }}">{{ row.title }}</a></td>
+        <td><div>{{ row.resource_name }}</div><div class="mono muted">{{ row.resource_uid }}</div></td>
+        <td class="nowrap">{{ row.region }}</td>
+        <td>{{ m.details(row.status_extended) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {{ m.pagination(page, pages, total) }}
+  {% else %}
+  <p class="empty">No results match these filters.</p>
+  {% endif %}
+</div>
+{% endblock %}

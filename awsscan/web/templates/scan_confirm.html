@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Confirm account{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Check this is the right account</h1>
+    <div class="sub">Step 2 of 2: nothing has been scanned yet.</div>
+  </div>
+</div>
+<div class="form-narrow">
+  {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+  <div class="card identity">
+    <div class="muted small">AWS account</div>
+    <div class="account">{{ identity.account_id }}</div>
+    <table class="kv">
+      <tr><th>Signed in as</th><td class="mono">{{ identity.arn }}</td></tr>
+      <tr><th>Access key</th><td><span class="mono">{{ masked_key }}</span> · {{ 'temporary key' if temporary else 'long-term key' }}</td></tr>
+      <tr><th>Regions</th><td>{{ chosen_regions|regions_label }}</td></tr>
+      <tr><th>What will run</th><td>
+        {% if demo %}Prowler's checks for {{ demo_services|length }} services, against a simulated account
+        {% else %}All {{ check_count|number }} of Prowler's AWS checks{% endif %}
+      </td></tr>
+    </table>
+  </div>
+
+  {% if identity.is_root %}
+  <div class="alert danger">
+    <h3>These are root user keys</h3>
+    <p>The root user has full control of the account, and IAM policies can't limit it. If these keys leak, someone can take over the whole account. AWS recommends not having root access keys at all.</p>
+    <p>A safer option is an IAM user with only the <code>SecurityAudit</code> and <code>ViewOnlyAccess</code> policies. If you continue anyway, delete these root keys after the scan (account menu &gt; <strong>Security credentials</strong> &gt; <strong>Access keys</strong>).</p>
+  </div>
+  {% endif %}
+
+  <form method="post" action="/scans/start" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    {% if identity.is_root %}
+    <div class="field check-row">
+      <label><input type="checkbox" name="root_ack" value="yes"> I understand the risk and want to scan with root user keys anyway.</label>
+    </div>
+    {% endif %}
+    <p class="muted small">A full scan can take from a few minutes to over an hour, depending on how many resources the account has. You can watch the progress and keep using the dashboard.</p>
+    <button type="submit" class="btn btn-primary">Start scan</button>
+  </form>
+  <form method="post" action="/scans/discard">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    <button type="submit" class="btn btn-ghost">Cancel and forget these keys</button>
+    <span class="muted small">If you don't start the scan, the keys are forgotten after {{ pending_minutes }} minutes.</span>
+  </form>
+</div>
+{% endblock %}

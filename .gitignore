@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Scan data and reports must never be committed
+*.db
+*.db-wal
+*.db-shm
+*.docx
+*.csv
+data/
+
+# Editors and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

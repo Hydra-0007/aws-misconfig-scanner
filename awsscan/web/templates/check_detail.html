@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ check.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ check.title }}</h1>
+    <div class="sub">{{ m.sev_badge(check.severity) }} <span class="mono">{{ check.check_id }}</span> · service {{ check.service }}
+      · <a href="/scans/{{ scan.id }}/issues">back to failed checks</a></div>
+  </div>
+</div>
+{% if check.counts.failed %}
+<div class="alert error"><strong>Failed for {{ check.counts.failed|number }} {{ 'resource' if check.counts.failed == 1 else 'resources' }}.</strong>
+  The title above is the safe setting. These resources don't meet it.</div>
+{% elif check.counts.passed %}
+<div class="alert ok"><strong>Passed.</strong> No resources failed this check.</div>
+{% endif %}
+
+<div class="columns">
+  <div class="card prose">
+    <h2>What this check looks at</h2>
+    {{ check.description|md }}
+    <h2>Why it matters</h2>
+    {{ check.risk|md }}
+  </div>
+  <div class="card prose">
+    <h2>How to fix it</h2>
+    {{ check.recommendation|md }}
+    {% if check.remediation_console %}
+    <h3>In the AWS console</h3>
+    {{ check.remediation_console|md }}
+    {% endif %}
+    {% if check.remediation_cli %}
+    <h3>With the AWS CLI</h3>
+    <pre class="code"><code>{{ check.remediation_cli }}</code></pre>
+    {% endif %}
+    {% if check.remediation_terraform %}
+    <details><summary>Terraform example</summary>{{ check.remediation_terraform|md }}</details>
+    {% endif %}
+    {% if check.remediation_cloudformation %}
+    <details><summary>CloudFormation example</summary>{{ check.remediation_cloudformation|md }}</details>
+    {% endif %}
+    {% if check.recommendation_url or check.additional_urls %}
+    <h3>More information</h3>
+    <ul>
+      {% for url in ([check.recommendation_url] if check.recommendation_url else []) + check.additional_urls %}
+      {% if url.startswith('https://') or url.startswith('http://') %}<li><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ url }}</a></li>{% endif %}
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if check.compliance %}
+    <details><summary>Compliance frameworks ({{ check.compliance|length }})</summary>
+      <table class="data">
+        <tbody>
+        {% for framework, requirements in check.compliance|dictsort %}
+          <tr><td class="nowrap">{{ framework }}</td><td class="mono">{{ requirements|join(', ') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </details>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Resources</h2>
+  <div class="tabs">
+    {% for key, label in [('failed', 'Failed'), ('passed', 'Passed'), ('manual', 'Manual'), ('muted', 'Muted'), ('all', 'All')] %}
+    <a href="{{ url_with(request, status=key, page=None) }}" class="{{ 'active' if filters.status == key else '' }}">{{ label }} ({{ (check.counts[key] if key != 'all' else check.counts.values()|sum)|number }})</a>
+    {% endfor %}
+  </div>
+  <form class="filters" method="get">
+    <input type="hidden" name="status" value="{{ filters.status }}">
+    <div class="field">
+      <label for="region">Region</label>
+      <select id="region" name="region" data-autosubmit>
+        <option value="">All regions</option>
+        {% for region in options.regions %}<option value="{{ region }}" {{ 'selected' if filters.region == region else '' }}>{{ region }}</option>{% endfor %}
+      </select>
+    </div>
+    <noscript><button class="btn btn-ghost" type="submit">Filter</button></noscript>
+  </form>
+  {% if rows %}
+  <table class="data">
+    <thead><tr><th>Result</th><th>Resource</th><th>Region</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td>{{ m.result_badge(row.status, row.muted) }}</td>
+        <td><div>{{ row.resource_name }}</div><div class="mono muted">{{ row.resource_uid }}</div></td>
+        <td class="nowrap">{{ row.region }}</td>
+        <td>{{ m.details(row.status_extended) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {{ m.pagination(page, pages, total) }}
+  {% else %}
+  <p class="empty">No resources with this result.</p>
+  {% endif %}
+</div>
+{% endblock %}

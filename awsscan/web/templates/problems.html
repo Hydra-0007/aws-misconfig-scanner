@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Scan messages · scan #{{ scan.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Scan messages</h1>
+    <div class="sub"><a href="/scans/{{ scan.id }}">Scan #{{ scan.id }}</a> · account {{ scan.account_id }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Permission errors ({{ counts.permission|number }})</h2>
+  {% if permission %}
+  <p>AWS refused these requests. The checks that needed them could not look at everything, so their results may be incomplete.
+     To fix this, give the scanning user the AWS managed <code>SecurityAudit</code> and <code>ViewOnlyAccess</code> policies,
+     plus the extra read-only policy in <code>iam/scanner-extra-permissions.json</code>. Regions that are disabled for your account can also cause these errors.</p>
+  <table class="data">
+    <thead><tr><th>Where</th><th>Message</th></tr></thead>
+    <tbody>
+    {% for p in permission %}<tr><td class="mono nowrap">{{ p.source }}</td><td class="mono">{{ p.message }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">None. The scanning user could read everything the checks asked for.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Other messages ({{ counts.other|number }})</h2>
+  <p class="muted">Warnings and errors Prowler logged during the scan. Many are harmless, for example a bucket that simply has no lifecycle rules.</p>
+  {% if other %}
+  <details><summary>Show messages</summary>
+    <table class="data">
+      <thead><tr><th>Where</th><th>Message</th></tr></thead>
+      <tbody>
+      {% for p in other %}<tr><td class="mono nowrap">{{ p.source }}</td><td class="mono">{{ p.message }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</div>
+{% endblock %}

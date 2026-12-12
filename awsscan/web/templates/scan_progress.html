@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% set hide_scan_banner = true %}
+{% block title %}Scanning{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Scanning account {{ scan.account_id }} {% if scan.demo %}<span class="badge demo">Demo</span>{% endif %}</h1>
+    <div class="sub"><span class="mono">{{ scan.caller_arn }}</span> · {{ scan.regions|regions_label }}</div>
+  </div>
+  <form method="post" action="/scans/{{ scan.id }}/cancel" class="inline" data-confirm="Cancel this scan? Results found so far are kept.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="btn btn-danger">Cancel scan</button>
+  </form>
+</div>
+
+<div id="scan-progress" data-status-url="/scans/{{ scan.id }}/status">
+  <div class="card">
+    <div class="card-head">
+      <h2>{{ 'Starting the scan…' if scan.status == 'queued' else 'Progress' }}</h2>
+      <span class="big-number" data-field="percent">{{ scan.progress|int }}%</span>
+    </div>
+    <progress class="scan" max="100" value="{{ scan.progress }}"></progress>
+    <div class="progress-line">
+      <span data-field="checks">{{ scan.checks_done }} of {{ scan.checks_total or '?' }} checks</span>
+      <span>Running for <span data-field="duration">{{ scan|duration }}</span></span>
+    </div>
+    <p class="muted small">Last finished check: <span class="mono" data-field="current">{{ scan.current_check or 'starting…' }}</span></p>
+  </div>
+
+  <div class="sev-cards">
+    {% for sev in severities %}
+    <div class="sev-card {{ sev }}">
+      <div class="label">{{ sev }}</div>
+      <div class="value" data-field="sev-{{ sev }}">{{ summary.by_severity[sev].findings|number }}</div>
+      <div class="hint">failed so far</div>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="muted">So far: <strong data-field="failed">{{ summary.failed|number }}</strong> failed and <strong data-field="passed">{{ summary.passed|number }}</strong> passed findings. Prowler runs the most severe checks first. This page updates by itself.</p>
+</div>
+{% endblock %}

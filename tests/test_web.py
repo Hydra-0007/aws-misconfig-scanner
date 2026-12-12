@@ -1,0 +1,143 @@
+import html
+
+from moto import mock_aws
+
+from awsscan.credentials import Identity
+from awsscan.web import app as web_app
+from tests.helpers import FAKE_KEY_ID, FAKE_SECRET, confirm_token, csrf_token, make_check, make_finding, seed_scan
+
+TOKEN = "FwoGZXIvYXdzEPr//////////wEaDNFAKETOKENVALUE"
+
+
+def verify(client, **fields):
+    data = {"csrf_token": csrf_token(client), "access_key_id": FAKE_KEY_ID, "secret_access_key": FAKE_SECRET,
+            "session_token": "", "region_mode": "all"}
+    data.update(fields)
+    return client.post("/scans/verify", data=data)
+
+
+def test_rejects_requests_for_other_host_names(make_client):
+    client = make_client()
+    # DNS rebinding: a malicious site points its own name at 127.0.0.1.
+    assert client.get("/", headers={"Host": "attacker.example"}).status_code == 400
+
+
+def test_security_headers(make_client):
+    response = make_client().get("/")
+    assert "script-src 'self'" in response.headers["content-security-policy"]
+    assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-frame-options"] == "DENY"
+
+
+def test_forms_need_csrf_token_and_same_origin(make_client):
+    client = make_client()
+    form = {"access_key_id": FAKE_KEY_ID, "secret_access_key": FAKE_SECRET}
+    assert client.post("/scans/verify", data=form).status_code == 403
+    form["csrf_token"] = csrf_token(client)
+    response = client.post("/scans/verify", data=form, headers={"Origin": "https://attacker.example"})
+    assert response.status_code == 403
+
+
+@mock_aws
+def test_check_keys_shows_account_and_never_echoes_secrets(make_client):
+    client = make_client()
+    response = verify(client, access_key_id="ASIAIOSFODNN7EXAMPLE", session_token=TOKEN)
+    assert response.status_code == 200
+    assert "123456789012" in response.text
+    assert "ASIA…MPLE" in response.text
+    assert FAKE_SECRET not in response.text
+    assert TOKEN not in response.text
+    assert "ASIAIOSFODNN7EXAMPLE" not in response.text
+
+
+def test_invalid_keys_show_error_without_secret(make_client):
+    client = make_client()
+    response = verify(client, secret_access_key="bad secret with spaces")
+    assert response.status_code == 400
+    assert "secret access key doesn't look right" in html.unescape(response.text)
+    assert "bad secret with spaces" not in response.text
+    assert FAKE_KEY_ID in response.text  # the key ID is kept to save retyping
+
+
+@mock_aws
+def test_confirmation_token_starts_one_scan_only(make_client):
+    client = make_client()
+    token = confirm_token(verify(client, region_mode="selected", regions=["eu-west-1", "us-east-1"]).text)
+    form = {"csrf_token": csrf_token(client), "token": token}
+    response = client.post("/scans/start", data=form)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/scans/1"
+    started = client.manager.started[0]
+    assert started["keys"].secret_access_key == FAKE_SECRET
+    assert started["regions"] == ["eu-west-1", "us-east-1"]
+    assert client.post("/scans/start", data=form).status_code == 410
+
+
+def test_root_keys_need_explicit_confirmation(make_client, monkeypatch):
+    root = Identity(account_id="123456789012", arn="arn:aws:iam::123456789012:root", user_id="123456789012")
+    monkeypatch.setattr(web_app, "verify_keys", lambda keys: root)
+    client = make_client()
+    page = verify(client)
+    assert "These are root user keys" in page.text
+    form = {"csrf_token": csrf_token(client), "token": confirm_token(page.text)}
+    assert client.post("/scans/start", data=form).status_code == 400
+    assert client.post("/scans/start", data={**form, "root_ack": "yes"}).status_code == 303
+
+
+def test_region_choice_is_validated(make_client, monkeypatch):
+    monkeypatch.setattr(web_app, "verify_keys", lambda keys: Identity("123456789012", "arn:aws:iam::1:user/a", "A"))
+    client = make_client()
+    assert "Pick at least one region" in verify(client, region_mode="selected").text
+    assert "Unknown region" in verify(client, region_mode="selected", regions=["mars-north-1"]).text
+
+
+def test_cannot_start_while_a_scan_runs(make_client, monkeypatch):
+    monkeypatch.setattr(web_app, "verify_keys", lambda keys: Identity("123456789012", "arn:aws:iam::1:user/a", "A"))
+    client = make_client()
+    check = make_check("s3_bucket_public_access", "S3 bucket is not public", "s3", "critical")
+    seed_scan(client.db, [check], [make_finding(check, "bucket-a")], status="running")
+    response = verify(client)
+    assert response.status_code == 400
+    assert "already running" in response.text
+    assert client.get("/scans/1/report.docx").status_code == 409
+
+
+def test_pages_render_and_escape_aws_data(make_client):
+    client = make_client()
+    evil = '<img src=x onerror="alert(1)">'
+    public = make_check("s3_bucket_public_access", "S3 bucket is not public", "s3", "critical")
+    ssh = make_check("ec2_securitygroup_allow_ingress_from_internet_to_tcp_port_22",
+                     "Security group does not allow SSH from the internet", "ec2", "high")
+    findings = [
+        make_finding(public, "bucket-a", name=evil),
+        make_finding(public, "bucket-b", status="PASS"),
+        make_finding(ssh, "sg-1", region="eu-west-1"),
+        make_finding(ssh, "sg-2", muted=1),
+    ]
+    seed_scan(client.db, [public, ssh], findings)
+
+    overview = client.get("/")
+    assert overview.status_code == 200
+    assert "S3 bucket is not public" in overview.text
+    assert "Download Word report" in overview.text
+    for url in ["/scans", "/scans/1", "/scans/1/issues?severity=critical", "/scans/1/results?status=all",
+                "/scans/1/checks/s3_bucket_public_access", "/scans/1/problems"]:
+        response = client.get(url)
+        assert response.status_code == 200, url
+        assert evil not in response.text, url
+    detail = client.get("/scans/1/checks/s3_bucket_public_access")
+    assert "&lt;img src=x" in detail.text
+    assert "Failed for 1 resource" in detail.text
+    assert client.get("/scans/1/checks/../../etc").status_code == 404
+    assert client.get("/scans/42").status_code == 404
+
+
+def test_status_endpoint_reports_progress(make_client):
+    client = make_client()
+    check = make_check("iam_root_mfa_enabled", "Root account has MFA enabled", "iam", "critical")
+    seed_scan(client.db, [check], [make_finding(check, "root")], status="running")
+    status = client.get("/scans/1/status").json()
+    assert status["status"] == "running"
+    assert status["failed"] == 1
+    assert status["by_severity"]["critical"] == 1

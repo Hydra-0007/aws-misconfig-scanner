@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ 'Overview' if overview else 'Scan #' ~ scan.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ 'Latest scan' if overview else 'Scan #' ~ scan.id }} · account {{ scan.account_id }}
+      {% if scan.demo %}<span class="badge demo">Demo</span>{% endif %}</h1>
+    <div class="sub">{{ m.scan_badge(scan.status) }} {{ scan.finished_at|dt }} · {{ scan.regions|regions_label }} · took {{ scan|duration }}</div>
+  </div>
+  <div class="actions">
+    {% if summary.total %}
+    <a class="btn btn-primary" href="/scans/{{ scan.id }}/report.docx">Download Word report</a>
+    <a class="btn btn-ghost" href="/scans/{{ scan.id }}/export.csv">CSV</a>
+    <a class="btn btn-ghost" href="/scans/{{ scan.id }}/export.json">JSON</a>
+    {% endif %}
+    {% if overview %}<a class="btn btn-ghost" href="/scans/new">New scan</a>{% endif %}
+  </div>
+</div>
+
+{% if scan.status != 'completed' %}
+<div class="alert {{ 'error' if scan.status == 'failed' else 'warning' }}" role="alert">
+  <strong>{{ {'failed': 'The scan failed.', 'cancelled': 'The scan was cancelled.', 'interrupted': 'The scan was interrupted.'}.get(scan.status, '') }}</strong>
+  {{ scan.error or '' }}
+  {% if summary.total %}The results below are incomplete.{% endif %}
+</div>
+{% endif %}
+
+{% if problem_counts.permission %}
+<div class="alert warning">
+  <strong>Some checks couldn't read everything.</strong> AWS refused {{ problem_counts.permission|number }} requests because of missing permissions,
+  so a "pass" might not cover every resource. <a href="/scans/{{ scan.id }}/problems">See what was refused</a>.
+</div>
+{% endif %}
+
+{% if summary.total %}
+<div class="sev-cards">
+  {% for sev in severities %}{% set s = summary.by_severity[sev] %}
+  <a class="sev-card {{ sev }} {{ 'zero' if not s.findings else '' }}" href="/scans/{{ scan.id }}/issues?severity={{ sev }}">
+    <div class="label">{{ sev }}</div>
+    <div class="value">{{ s.findings|number }}</div>
+    <div class="hint">failed findings · {{ s.checks }} {{ 'check' if s.checks == 1 else 'checks' }}</div>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="stats">
+    <div class="stat"><div class="value">{{ ('%.1f%%'|format(summary.pass_rate)) if summary.pass_rate is not none else '—' }}</div><div class="label">Pass rate</div></div>
+    <div class="stat"><div class="value">{{ summary.failed|number }}</div><div class="label"><a href="/scans/{{ scan.id }}/results?status=failed">Failed findings</a></div></div>
+    <div class="stat"><div class="value">{{ summary.passed|number }}</div><div class="label"><a href="/scans/{{ scan.id }}/results?status=passed">Passed findings</a></div></div>
+    <div class="stat"><div class="value">{{ summary.manual|number }}</div><div class="label"><a href="/scans/{{ scan.id }}/results?status=manual">Need manual review</a></div></div>
+    <div class="stat"><div class="value">{{ summary.muted|number }}</div><div class="label"><a href="/scans/{{ scan.id }}/results?status=muted">Muted</a></div></div>
+    <div class="stat"><div class="value">{{ scan.checks_done|number }}</div><div class="label">Checks run</div></div>
+  </div>
+</div>
+
+<div class="columns">
+  <div class="card">
+    <div class="card-head"><h2>Fix these first</h2><a href="/scans/{{ scan.id }}/issues">See all {{ summary.failed_checks|number }} failed checks</a></div>
+    {% if top_issues %}
+    <p class="muted small">Each title describes the safe setting. These checks failed, so some resources don't meet it.</p>
+    <table class="data">
+      <thead><tr><th>Severity</th><th>Failed check</th><th class="right">Resources</th></tr></thead>
+      <tbody>
+      {% for issue in top_issues %}
+        <tr>
+          <td>{{ m.sev_badge(issue.severity) }}</td>
+          <td><a href="/scans/{{ scan.id }}/checks/{{ issue.check_id }}">{{ issue.title }}</a><div class="muted small">{{ issue.service }}</div></td>
+          <td class="right">{{ issue.failed|number }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No failed checks. Nice work.</p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Failed findings by service</h2><a href="/scans/{{ scan.id }}/results">See all results</a></div>
+    {% if service_bars %}{{ m.service_chart(scan, service_bars) }}{% else %}<p class="empty">No failed findings.</p>{% endif %}
+  </div>
+</div>
+
+{% if trend or changes %}
+<div class="columns">
+  {% if trend %}
+  <div class="card">
+    <h2>Failed findings over time</h2>
+    {{ m.trend_chart(trend) }}
+  </div>
+  {% endif %}
+  {% if changes %}
+  <div class="card">
+    <h2>Since the previous scan</h2>
+    <p class="muted small">Compared with <a href="/scans/{{ previous.id }}">scan #{{ previous.id }}</a> from {{ previous.finished_at|dt }}.
+      {% if scan.demo %}In demo mode the simulated account is rebuilt for every scan, so its resources get new IDs and show up as both new and fixed.{% endif %}</p>
+    <div class="stats">
+      <div class="stat"><div class="value">{{ changes.new_total|number }}</div><div class="label">New failures</div></div>
+      <div class="stat"><div class="value">{{ changes.fixed_total|number }}</div><div class="label">Fixed</div></div>
+    </div>
+    {% if changes.new %}
+    <h3>New failures</h3>
+    <table class="data">
+      <tbody>
+      {% for f in changes.new %}
+        <tr><td>{{ m.sev_badge(f.severity) }}</td><td><a href="/scans/{{ scan.id }}/checks/{{ f.check_id }}">{{ f.title }}</a><div class="mono muted">{{ f.resource_name or f.resource_uid }} · {{ f.region }}</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+    {% if changes.fixed %}
+    <h3>Fixed</h3>
+    <table class="data">
+      <tbody>
+      {% for f in changes.fixed %}
+        <tr><td>{{ m.sev_badge(f.severity) }}</td><td>{{ f.title }}<div class="mono muted">{{ f.resource_name or f.resource_uid }} · {{ f.region }}</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="card"><p class="empty">This scan didn't save any results.</p></div>
+{% endif %}
+
+<div class="card">
+  <h2>Scan details</h2>
+  <table class="kv">
+    <tr><th>AWS account</th><td>{{ scan.account_id }}</td></tr>
+    <tr><th>Scanned as</th><td class="mono">{{ scan.caller_arn }}</td></tr>
+    <tr><th>Regions</th><td>{{ scan.regions|regions_label }}</td></tr>
+    <tr><th>Started</th><td>{{ (scan.started_at or scan.created_at)|dt }}</td></tr>
+    <tr><th>Finished</th><td>{{ scan.finished_at|dt }}</td></tr>
+    <tr><th>Checks run</th><td>{{ scan.checks_done|number }} of {{ scan.checks_total|number }}</td></tr>
+    <tr><th>Scanner</th><td>Prowler {{ scan.prowler_version or '—' }}</td></tr>
+    <tr><th>Scan messages</th><td><a href="/scans/{{ scan.id }}/problems">{{ problem_counts.permission|number }} permission errors, {{ problem_counts.other|number }} other messages</a></td></tr>
+  </table>
+  {% if not overview %}
+  <form method="post" action="/scans/{{ scan.id }}/delete" class="inline" data-confirm="Delete this scan and all its results? This can't be undone.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="btn btn-danger">Delete this scan</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

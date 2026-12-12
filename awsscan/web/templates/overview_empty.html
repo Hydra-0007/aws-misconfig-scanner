@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="card empty-state">
+  <h1>Find security misconfigurations in your AWS account</h1>
+  <p>Enter read-only AWS keys, start a scan, and get a list of problems with clear fix steps, plus a Word report you can share. The checks come from Prowler, a widely used open-source security tool.</p>
+  <a class="btn btn-primary" href="/scans/new">{{ 'Start a demo scan' if demo else 'Start your first scan' }}</a>
+  <ol class="steps">
+    <li>In the AWS console, create an IAM user for scanning and attach the AWS managed <code>SecurityAudit</code> and <code>ViewOnlyAccess</code> policies. Both are read-only.</li>
+    <li>Create an access key for that user.</li>
+    <li>Click <strong>New scan</strong>, paste the keys, check that the account is the right one, and start the scan.</li>
+    <li>When the scan finishes, download the Word report. Then deactivate or delete the access key.</li>
+  </ol>
+</div>
+{% endblock %}

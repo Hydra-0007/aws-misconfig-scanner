@@ -1,0 +1,66 @@
+{% macro sev_badge(severity) -%}
+<span class="badge {{ severity }}">{{ severity }}</span>
+{%- endmacro %}
+
+{% macro result_badge(status, muted) -%}
+{% if muted %}<span class="badge muted">Muted</span>
+{% elif status == 'FAIL' %}<span class="badge fail">Fail</span>
+{% elif status == 'PASS' %}<span class="badge pass">Pass</span>
+{% else %}<span class="badge manual">Manual</span>{% endif %}
+{%- endmacro %}
+
+{% macro scan_badge(status) -%}
+<span class="badge {{ status }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro severity_counts(scan) -%}
+<span class="mini">
+{% for sev in severities %}{% set n = scan['failed_' ~ sev] or 0 %}{% if n %}<span class="badge {{ sev }}" title="{{ sev }}">{{ n }}</span>{% endif %}{% endfor %}
+</span>
+{%- endmacro %}
+
+{% macro pagination(page, pages, total) -%}
+{% if pages > 1 %}
+<div class="pagination">
+  {% if page > 1 %}<a class="btn btn-ghost" href="{{ url_with(request, page=page - 1) }}">Previous page</a>{% endif %}
+  <span class="muted">Page {{ page }} of {{ pages }} · {{ total|number }} results</span>
+  {% if page < pages %}<a class="btn btn-ghost" href="{{ url_with(request, page=page + 1) }}">Next page</a>{% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro details(text, limit=300) -%}
+{% if text|length > limit %}{{ text[:limit] }}…
+<details class="more"><summary>Show all</summary>{{ text }}</details>
+{% else %}{{ text }}{% endif %}
+{%- endmacro %}
+
+{% macro legend() -%}
+<div class="legend">{% for sev in severities %}<span class="{{ sev }}">{{ sev|capitalize }}</span>{% endfor %}</div>
+{%- endmacro %}
+
+{% macro service_chart(scan, bars) -%}
+<div class="bars">
+{% for bar in bars %}
+  <a class="name" href="/scans/{{ scan.id }}/issues?service={{ bar.service|urlencode }}" title="{{ bar.service }}">{{ bar.service }}</a>
+  <svg viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="{{ bar.service }}: {{ bar.total }} failed findings">
+    {% for seg in bar.segments %}<rect x="{{ seg.x }}" y="0" width="{{ seg.width }}" height="10" class="fill-{{ seg.severity }}"/>{% endfor %}
+  </svg>
+  <span class="count">{{ bar.total|number }}</span>
+{% endfor %}
+</div>
+{{ legend() }}
+{%- endmacro %}
+
+{% macro trend_chart(trend) -%}
+<div class="trend">
+  <svg viewBox="0 0 {{ trend.width }} 100" preserveAspectRatio="none" role="img" aria-label="Failed findings in recent scans">
+    {% for column in trend.columns %}{% for seg in column.segments %}<rect x="{{ column.x }}" y="{{ seg.y }}" width="6" height="{{ seg.height }}" class="fill-{{ seg.severity }}"/>{% endfor %}{% endfor %}
+  </svg>
+  <div class="trend-labels">
+    {% for column in trend.columns %}<a href="/scans/{{ column.scan_id }}"><strong>{{ column.total|number }}</strong><br>{{ column.finished_at|dt }}</a>{% endfor %}
+    {% for _ in range(trend.empty_slots) %}<span></span>{% endfor %}
+  </div>
+</div>
+{{ legend() }}
+{%- endmacro %}
