@@ -38,6 +38,13 @@ _PERMISSION_ERROR = re.compile(
     r"UnrecognizedClient|InvalidClientTokenId|OptInRequired|SubscriptionRequired",
     re.IGNORECASE,
 )
+# Temporary keys (for example from SSO) stop working when their session ends.
+_EXPIRED_KEYS = re.compile(r"ExpiredToken|security token included in the request is expired", re.IGNORECASE)
+KEYS_EXPIRED_MESSAGE = (
+    "Your temporary AWS keys expired during the scan, so the scan was stopped. The results found "
+    "before that are kept, but they are incomplete. Get fresh keys and scan again. If this keeps "
+    "happening, ask your AWS admin for a longer session duration, or scan fewer regions."
+)
 _MAX_PROBLEMS = 2000
 
 
@@ -78,6 +85,7 @@ class _ProblemCollector(logging.Handler):
         self._items: list[dict[str, str]] = []
         self._lock = threading.Lock()
         self.total = 0
+        self.keys_expired = False
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
@@ -85,18 +93,19 @@ class _ProblemCollector(logging.Handler):
         except Exception:  # noqa: BLE001 - a broken log call must not stop the scan
             message = str(record.msg)
         message = redact(message, self._secrets).strip()[:2000]
+        if _EXPIRED_KEYS.search(message):
+            kind = "expired"
+        elif _PERMISSION_ERROR.search(message):
+            kind = "permission"
+        else:
+            kind = "other"
         with self._lock:
             self.total += 1
+            if kind == "expired":
+                self.keys_expired = True
             if self.total > _MAX_PROBLEMS:
                 return
-            self._items.append(
-                {
-                    "kind": "permission" if _PERMISSION_ERROR.search(message) else "other",
-                    "level": record.levelname,
-                    "source": record.module,
-                    "message": message,
-                }
-            )
+            self._items.append({"kind": kind, "level": record.levelname, "source": record.module, "message": message})
 
     def drain(self) -> list[dict[str, str]]:
         with self._lock:
@@ -219,10 +228,17 @@ def run_scan(request: ScanRequest) -> None:
                 checks_done=len(completed),
                 current_check=just_finished[-1] if just_finished else None,
             )
+            if collector.keys_expired:
+                break  # every remaining check would fail, so stop and say why
         db.save_progress(request.scan_id, problems=collector.drain())
-        db.finish_scan(request.scan_id, "completed")
+        if collector.keys_expired:
+            db.finish_scan(request.scan_id, "failed", error=KEYS_EXPIRED_MESSAGE)
+        else:
+            db.finish_scan(request.scan_id, "completed")
     except Exception as error:  # noqa: BLE001 - every failure must reach the dashboard
         message = redact(f"{type(error).__name__}: {error}", secrets)[:1000]
+        if collector.keys_expired or _EXPIRED_KEYS.search(message):
+            message = KEYS_EXPIRED_MESSAGE
         try:
             db.save_progress(request.scan_id, problems=collector.drain())
         finally:

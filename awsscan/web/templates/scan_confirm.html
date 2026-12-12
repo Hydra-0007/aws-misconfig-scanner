@@ -40,6 +40,9 @@
     </div>
     {% endif %}
     <p class="muted small">A full scan can take from a few minutes to over an hour, depending on how many resources the account has. You can watch the progress and keep using the dashboard.</p>
+    {% if temporary %}
+    <p class="muted small">These are temporary keys, for example from SSO. If they expire during the scan, the scan stops and keeps what it found so far. For a big account, copy fresh keys right before you start.</p>
+    {% endif %}
     <button type="submit" class="btn btn-primary">Start scan</button>
   </form>
   <form method="post" action="/scans/discard">

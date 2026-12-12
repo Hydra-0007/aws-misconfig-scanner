@@ -497,7 +497,7 @@ class Database:
             rows = conn.execute(
                 "SELECT kind, COUNT(*) AS n FROM scan_problems WHERE scan_id = ? GROUP BY kind", (scan_id,)
             ).fetchall()
-        counts = {"permission": 0, "other": 0}
+        counts = {"expired": 0, "permission": 0, "other": 0}
         counts.update({r["kind"]: r["n"] for r in rows})
         return counts
 

@@ -8,6 +8,20 @@
   </div>
 </div>
 
+{% if counts.expired %}
+<div class="card">
+  <h2>Expired keys ({{ counts.expired|number }})</h2>
+  <p>The temporary keys stopped working during the scan, so AWS refused these requests and the scan was stopped.
+     Get fresh keys and scan again. If this keeps happening, ask your AWS admin for a longer session duration, or scan fewer regions.</p>
+  <table class="data">
+    <thead><tr><th>Where</th><th>Message</th></tr></thead>
+    <tbody>
+    {% for p in expired %}<tr><td class="mono nowrap">{{ p.source }}</td><td class="mono">{{ p.message }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
 <div class="card">
   <h2>Permission errors ({{ counts.permission|number }})</h2>
   {% if permission %}

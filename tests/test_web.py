@@ -1,5 +1,6 @@
 import html
 
+import pytest
 from moto import mock_aws
 
 from awsscan.credentials import Identity
@@ -28,6 +29,8 @@ def test_security_headers(make_client):
     assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
     assert response.headers["cache-control"] == "no-store"
     assert response.headers["x-frame-options"] == "DENY"
+    # "no-referrer" makes browsers send "Origin: null" on form posts, which broke the forms.
+    assert response.headers["referrer-policy"] == "same-origin"
 
 
 def test_forms_need_csrf_token_and_same_origin(make_client):
@@ -37,6 +40,19 @@ def test_forms_need_csrf_token_and_same_origin(make_client):
     form["csrf_token"] = csrf_token(client)
     response = client.post("/scans/verify", data=form, headers={"Origin": "https://attacker.example"})
     assert response.status_code == 403
+
+
+@pytest.mark.parametrize("origin", ["http://127.0.0.1:8000", "null", None])
+def test_form_posts_from_the_dashboard_work(make_client, origin):
+    """Browsers send the real origin, "null" (some privacy setups) or nothing. The token decides."""
+    client = make_client()
+    headers = {"Origin": origin} if origin else {}
+    data = {"csrf_token": csrf_token(client), "access_key_id": FAKE_KEY_ID, "secret_access_key": FAKE_SECRET,
+            "session_token": "", "region_mode": "all"}
+    with mock_aws():
+        response = client.post("/scans/verify", data=data, headers=headers)
+    assert response.status_code == 200
+    assert "Check this is the right account" in response.text
 
 
 @mock_aws

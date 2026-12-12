@@ -332,7 +332,7 @@ def _page_break(doc: Any) -> None:
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
 
-def _cover(doc: Any, scan: dict[str, Any], summary: dict[str, Any]) -> None:
+def _cover(doc: Any, scan: dict[str, Any], summary: dict[str, Any], problem_counts: dict[str, int]) -> None:
     for _ in range(3):
         doc.add_paragraph()
     doc.add_paragraph("AWS Security Assessment", style="Title")
@@ -376,6 +376,9 @@ def _cover(doc: Any, scan: dict[str, Any], summary: dict[str, Any]) -> None:
         _note(doc, "Demo report: this scan ran against a simulated AWS account, not a real one.", size=10)
     if scan["status"] != "completed":
         _note(doc, f"This scan did not finish ({scan['status']}). The report only covers the checks that ran.", 10)
+    if problem_counts["expired"]:
+        _note(doc, "The temporary AWS keys expired during this scan, so the results are incomplete. "
+                   "Scan again with fresh keys for a complete report.", 10)
     _note(
         doc,
         "This report describes security weaknesses in an AWS account. Share it only with people who need it.",
@@ -561,6 +564,11 @@ def _appendices(doc: Any, db: Database, scan: dict[str, Any], summary: dict[str,
 
     doc.add_heading("Appendix B. Permission errors during the scan", level=1)
     counts = db.problem_counts(scan["id"])
+    if counts["expired"]:
+        doc.add_paragraph(
+            f"The temporary keys expired during the scan. AWS refused {_plural(counts['expired'], 'request')} "
+            "after that, and the scan was stopped early."
+        )
     if counts["permission"]:
         doc.add_paragraph(
             f"AWS refused {_plural(counts['permission'], 'request')} because the scanning user lacked permissions. "
@@ -573,7 +581,7 @@ def _appendices(doc: Any, db: Database, scan: dict[str, Any], summary: dict[str,
                mono_columns=(1,))
         if counts["permission"] > len(problems):
             _note(doc, f"Showing the first {len(problems)} of {counts['permission']:,}. The dashboard lists them all.")
-    else:
+    elif not counts["expired"]:
         doc.add_paragraph("None. The scanning user could read everything the checks asked for.")
     if counts["other"]:
         _note(doc, f"Prowler also logged {_plural(counts['other'], 'other message')}. Most are harmless. "
@@ -598,7 +606,7 @@ def build_report(db: Database, scan_id: int) -> bytes:
     summary = db.summary(scan_id)
     issues = db.issues(scan_id)
     doc = _new_document(scan)
-    _cover(doc, scan, summary)
+    _cover(doc, scan, summary, db.problem_counts(scan_id))
     _summary(doc, scan, summary, issues, db.failed_by_service(scan_id))
     _findings(doc, db, scan_id, issues)
     _appendices(doc, db, scan, summary)

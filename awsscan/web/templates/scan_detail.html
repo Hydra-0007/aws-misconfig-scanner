@@ -26,6 +26,14 @@
 </div>
 {% endif %}
 
+{% if problem_counts.expired %}
+<div class="alert error" role="alert">
+  <strong>The temporary keys expired during this scan.</strong> AWS refused {{ problem_counts.expired|number }}
+  {{ 'request' if problem_counts.expired == 1 else 'requests' }} after that, so these results are incomplete.
+  Get fresh keys and <a href="/scans/new">scan again</a>.
+</div>
+{% endif %}
+
 {% if problem_counts.permission %}
 <div class="alert warning">
   <strong>Some checks couldn't read everything.</strong> AWS refused {{ problem_counts.permission|number }} requests because of missing permissions,
@@ -137,7 +145,7 @@
     <tr><th>Finished</th><td>{{ scan.finished_at|dt }}</td></tr>
     <tr><th>Checks run</th><td>{{ scan.checks_done|number }} of {{ scan.checks_total|number }}</td></tr>
     <tr><th>Scanner</th><td>Prowler {{ scan.prowler_version or '—' }}</td></tr>
-    <tr><th>Scan messages</th><td><a href="/scans/{{ scan.id }}/problems">{{ problem_counts.permission|number }} permission errors, {{ problem_counts.other|number }} other messages</a></td></tr>
+    <tr><th>Scan messages</th><td><a href="/scans/{{ scan.id }}/problems">{% if problem_counts.expired %}{{ problem_counts.expired|number }} expired-key errors, {% endif %}{{ problem_counts.permission|number }} permission errors, {{ problem_counts.other|number }} other messages</a></td></tr>
   </table>
   {% if not overview %}
   <form method="post" action="/scans/{{ scan.id }}/delete" class="inline" data-confirm="Delete this scan and all its results? This can't be undone.">

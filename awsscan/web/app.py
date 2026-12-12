@@ -374,6 +374,7 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
         scan = finished_scan(scan_id)
         return render(
             request, "problems.html", nav="history", scan=scan, counts=db.problem_counts(scan_id),
+            expired=db.problems(scan_id, kind="expired", limit=50),
             permission=db.problems(scan_id, kind="permission", limit=500),
             other=db.problems(scan_id, kind="other", limit=500),
         )
