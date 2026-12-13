@@ -139,7 +139,7 @@ Your browser opens <http://127.0.0.1:8000>.
 
 ### Problem headings
 
-Prowler's own check titles describe the safe setting, for example "EBS snapshot is not public". When a check fails, the dashboard, the Word report and the exports show a heading that names the problem instead, for example **"EBS Snapshot Is Publicly Shared"**. Prowler's title is still shown next to it (as "Prowler check"), and passed results keep Prowler's title.
+Prowler's own check titles describe the safe setting, for example "EBS snapshot is not public". When a check fails, the dashboard, the Word report and the exports show a heading that names the problem instead, for example **"EBS Snapshot Is Publicly Shared"**. The dashboard's check page still shows Prowler's title next to it (as "Prowler check"), the CSV and JSON exports keep it in their own column, and passed results keep Prowler's title.
 
 The headings for all 687 checks are in [`awsscan/data/issue_titles.csv`](awsscan/data/issue_titles.csv), one row per check:
 

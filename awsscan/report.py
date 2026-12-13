@@ -462,8 +462,7 @@ def _summary(doc: Any, scan: dict[str, Any], summary: dict[str, Any], issues: li
 
     doc.add_heading("How to read this report", level=2)
     for line in (
-        "Each heading in section 2 names the **problem** found, for example \u201cEBS Snapshot Is Publicly Shared\u201d. "
-        "The **Prowler check** row under it shows the safe setting that the check looks for.",
+        "Each heading in section 2 names the **problem** found, for example \u201cEBS Snapshot Is Publicly Shared\u201d.",
         "**Critical** and **high** findings can lead directly to data exposure or account takeover. Fix them first.",
         "**Medium** and **low** findings weaken your defences or your ability to detect attacks.",
         "**Manual review** means the scanner can't decide on its own. Someone needs to check it.",
@@ -495,8 +494,6 @@ def _finding(doc: Any, number: int, check: dict[str, Any], rows: list[dict[str, 
             ("Severity", check["severity"].capitalize()),
             ("Service", check["service"]),
             ("Check ID", check["check_id"]),
-            ("Prowler check", check["title"]),
-            ("Result", f"Failed for {_plural(total, 'resource')}"),
             ("Compliance", framework_text or "—"),
         ],
         key_width=3.6,
