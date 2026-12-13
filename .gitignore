@@ -17,9 +17,10 @@ venv/
 *.docx
 *.csv
 data/
-# ...except the problem headings that ship with the code.
+# ...except the data files that ship with the code.
 !awsscan/data/
 !awsscan/data/issue_titles.csv
+!awsscan/data/evidence.csv
 
 # Editors and OS files
 .idea/

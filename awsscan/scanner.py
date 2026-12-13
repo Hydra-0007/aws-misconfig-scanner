@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from awsscan import evidence
 from awsscan.credentials import AwsKeys, Identity
 from awsscan.db import Database
 
@@ -117,8 +118,8 @@ def _value(item: Any) -> str:
     return str(getattr(item, "value", item))
 
 
-def finding_rows(finding: Any) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Turn a Prowler Finding into a check row and a finding row."""
+def finding_rows(finding: Any) -> tuple[dict[str, Any], dict[str, Any], tuple[str, str] | None]:
+    """Turn a Prowler Finding into a check row, a finding row and its evidence (hash and JSON text)."""
     meta = finding.metadata
     remediation = meta.Remediation
     severity = _value(meta.Severity).lower()
@@ -157,7 +158,14 @@ def finding_rows(finding: Any) -> tuple[dict[str, Any], dict[str, Any]]:
         "resource_name": finding.resource_name or "",
         "status_extended": finding.status_extended or "",
     }
-    return check, row
+    try:
+        # Masked here, in the scan process, before anything reaches the database.
+        record = evidence.prepare(getattr(finding, "resource_metadata", None))
+        row["evidence_hash"] = record[0] if record else ""  # "": Prowler had no configuration
+    except Exception as error:  # noqa: BLE001 - evidence is extra; it must never stop a scan
+        log.warning("Couldn't save the evidence for a %s result (%s).", meta.CheckID, type(error).__name__)
+        record, row["evidence_hash"] = None, None
+    return check, row, record
 
 
 def run_scan(request: ScanRequest) -> None:
@@ -214,15 +222,18 @@ def run_scan(request: ScanRequest) -> None:
             now_completed = set(scan.get_completed_checks())
             just_finished = sorted(now_completed - completed)
             completed = now_completed
-            checks, rows = [], []
+            checks, rows, records = [], [], {}
             for finding in findings:
-                check, row = finding_rows(finding)
+                check, row, record = finding_rows(finding)
                 checks.append(check)
                 rows.append(row)
+                if record:
+                    records[record[0]] = record[1]
             db.save_progress(
                 request.scan_id,
                 checks=checks,
                 findings=rows,
+                evidence=records.items(),
                 problems=collector.drain(),
                 progress=min(progress, 99.9),
                 checks_done=len(completed),

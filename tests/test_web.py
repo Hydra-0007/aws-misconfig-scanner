@@ -3,6 +3,7 @@ import html
 import pytest
 from moto import mock_aws
 
+from awsscan import evidence
 from awsscan.credentials import Identity
 from awsscan.web import app as web_app
 from tests.helpers import FAKE_KEY_ID, FAKE_SECRET, confirm_token, csrf_token, make_check, make_finding, seed_scan
@@ -222,3 +223,46 @@ def test_status_endpoint_reports_progress(make_client):
     assert status["status"] == "running"
     assert status["failed"] == 1
     assert status["by_severity"]["critical"] == 1
+
+
+def test_results_show_their_evidence(make_client):
+    client = make_client()
+    check = make_check("ec2_instance_imdsv2_enabled", "EC2 instance has IMDSv2 enabled and required", "ec2", "high")
+    evil = '<img src=x onerror="alert(1)">'
+    digest, text = evidence.prepare({"http_tokens": "optional", "http_endpoint": "enabled", "state": "running",
+                                     "private_dns": evil})
+    finding = dict(make_finding(check, "instance/i-0abc123"), evidence_hash=digest)
+    seed_scan(client.db, [check], [finding], evidence=[(digest, text)])
+
+    for url in ("/scans/1/checks/ec2_instance_imdsv2_enabled", "/scans/1/results"):
+        page = client.get(url).text
+        assert "<summary>Evidence</summary>" in page, url
+        assert "Evidence wasn't saved" not in page, url
+        # The fields the check reads, the safe setting, and a read-only command with the real ID.
+        assert "http_tokens" in page and "&#34;optional&#34;" in page, url
+        assert "Expected:</span> EC2 instance has IMDSv2 enabled and required" in page, url
+        assert "aws ec2 describe-instances --instance-ids i-0abc123 --region us-east-1" in page, url
+        # The full configuration is there too, HTML-escaped like all AWS data.
+        assert "Full configuration as Prowler read it" in page, url
+        assert evil not in page and "&lt;img src=x" in page, url
+
+
+def test_results_without_saved_evidence_say_so(make_client):
+    client = make_client()
+    check = make_check("s3_bucket_public_access", "S3 bucket is not public", "s3", "critical")
+    seed_scan(client.db, [check], [make_finding(check, "bucket-a")])  # like a scan from an older version
+    page = client.get("/scans/1/checks/s3_bucket_public_access").text
+    assert "Evidence wasn't saved for this scan" in page
+    assert "<summary>Evidence</summary>" not in page
+
+
+def test_results_about_something_missing_explain_it(make_client):
+    client = make_client()
+    check = make_check("cloudtrail_multi_region_enabled", "Region has at least one CloudTrail trail logging",
+                       "cloudtrail", "high")
+    finding = dict(make_finding(check, "trail", region="eu-west-1"), evidence_hash="")  # Prowler had no configuration
+    seed_scan(client.db, [check], [finding])
+    page = client.get("/scans/1/checks/cloudtrail_multi_region_enabled").text
+    assert "Prowler had no resource configuration for this result" in page
+    assert "aws cloudtrail describe-trails --region eu-west-1" in page
+    assert "Full configuration as Prowler read it" not in page

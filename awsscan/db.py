@@ -1,6 +1,8 @@
-"""SQLite storage for scans, check details, findings and scan problems.
+"""SQLite storage for scans, check details, findings, evidence and scan problems.
 
 AWS keys are never written here. The database only holds what the scan found.
+Evidence is the resource configuration Prowler read, masked before it is saved
+(see evidence.py). Each distinct configuration is saved once per scan.
 """
 
 from __future__ import annotations
@@ -84,10 +86,19 @@ CREATE TABLE IF NOT EXISTS findings (
     region TEXT NOT NULL DEFAULT '',
     resource_uid TEXT NOT NULL DEFAULT '',
     resource_name TEXT NOT NULL DEFAULT '',
-    status_extended TEXT NOT NULL DEFAULT ''
+    status_extended TEXT NOT NULL DEFAULT '',
+    -- NULL: saved by an older version, without evidence. '': Prowler had no configuration.
+    evidence_hash TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_findings_scan_status ON findings (scan_id, status, muted);
 CREATE INDEX IF NOT EXISTS idx_findings_scan_check ON findings (scan_id, check_id);
+CREATE TABLE IF NOT EXISTS evidence (
+    scan_id INTEGER NOT NULL REFERENCES scans(id) ON DELETE CASCADE,
+    hash TEXT NOT NULL,
+    data TEXT NOT NULL,
+    collected_at TEXT NOT NULL,
+    PRIMARY KEY (scan_id, hash)
+);
 CREATE TABLE IF NOT EXISTS scan_problems (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     scan_id INTEGER NOT NULL REFERENCES scans(id) ON DELETE CASCADE,
@@ -151,6 +162,7 @@ class Database:
         with self.connect() as conn:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(SCHEMA)
+            _upgrade(conn)
         _restrict(self.path, 0o600)
 
     @contextmanager
@@ -260,11 +272,16 @@ class Database:
         checks: Iterable[dict[str, Any]] = (),
         findings: Iterable[dict[str, Any]] = (),
         problems: Iterable[dict[str, Any]] = (),
+        evidence: Iterable[tuple[str, str]] = (),
         progress: float | None = None,
         checks_done: int | None = None,
         current_check: str | None = None,
     ) -> None:
-        """Store one batch of scan output in a single transaction."""
+        """Store one batch of scan output in a single transaction.
+
+        evidence: (hash, JSON text) pairs from evidence.prepare(). Findings point
+        to them with their evidence_hash.
+        """
         with self.connect() as conn:
             check_rows = [tuple(c[col] for col in CHECK_COLUMNS) for c in checks]
             if check_rows:
@@ -273,12 +290,18 @@ class Database:
                     f"VALUES (?, {', '.join('?' for _ in CHECK_COLUMNS)})",
                     [(scan_id, *row) for row in check_rows],
                 )
-            finding_rows = [tuple(f[col] for col in FINDING_COLUMNS) for f in findings]
+            finding_rows = [(*(f[col] for col in FINDING_COLUMNS), f.get("evidence_hash")) for f in findings]
             if finding_rows:
                 conn.executemany(
-                    f"INSERT INTO findings (scan_id, {', '.join(FINDING_COLUMNS)}) "
-                    f"VALUES (?, {', '.join('?' for _ in FINDING_COLUMNS)})",
+                    f"INSERT INTO findings (scan_id, {', '.join(FINDING_COLUMNS)}, evidence_hash) "
+                    f"VALUES (?, {', '.join('?' for _ in FINDING_COLUMNS)}, ?)",
                     [(scan_id, *row) for row in finding_rows],
+                )
+            evidence_rows = [(scan_id, digest, text, utcnow()) for digest, text in evidence]
+            if evidence_rows:
+                conn.executemany(
+                    "INSERT OR IGNORE INTO evidence (scan_id, hash, data, collected_at) VALUES (?, ?, ?, ?)",
+                    evidence_rows,
                 )
             problem_rows = [(scan_id, p["kind"], p["level"], p["source"], p["message"]) for p in problems]
             if problem_rows:
@@ -480,6 +503,23 @@ class Database:
             ).fetchall()
         return [_with_issue_title(dict(r)) for r in rows], total
 
+    def evidence(self, scan_id: int, hashes: Iterable[str | None]) -> dict[str, dict[str, str]]:
+        """Saved configurations by hash (data and collected_at), for the results on one page."""
+        wanted = sorted({digest for digest in hashes if digest})
+        found: dict[str, dict[str, str]] = {}
+        if not wanted:
+            return found
+        with self.connect() as conn:
+            for start in range(0, len(wanted), 500):
+                chunk = wanted[start:start + 500]
+                for row in conn.execute(
+                    f"SELECT hash, data, collected_at FROM evidence WHERE scan_id = ? "
+                    f"AND hash IN ({', '.join('?' for _ in chunk)})",
+                    [scan_id, *chunk],
+                ):
+                    found[row["hash"]] = {"data": row["data"], "collected_at": row["collected_at"]}
+        return found
+
     def filter_options(self, scan_id: int) -> dict[str, list[str]]:
         with self.connect() as conn:
             services = [r[0] for r in conn.execute(
@@ -545,6 +585,13 @@ class Database:
             )
             for row in cursor:
                 yield _with_issue_title(dict(row))
+
+
+def _upgrade(conn: sqlite3.Connection) -> None:
+    """Bring a database made by an older version up to date. New tables come from SCHEMA."""
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(findings)")}
+    if "evidence_hash" not in columns:
+        conn.execute("ALTER TABLE findings ADD COLUMN evidence_hash TEXT")
 
 
 def _restrict(path: Path, mode: int) -> None:

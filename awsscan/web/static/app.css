@@ -210,6 +210,22 @@ details[open] summary { margin-bottom: .5rem; }
 .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
 .chip { background: #eef1f5; border-radius: 999px; padding: .1rem .6rem; font-size: .8rem; }
 
+/* Evidence under each result (check page and All results) */
+details.evidence { margin: .45rem 0 0; padding: .4rem .7rem; font-size: .86rem; }
+details.evidence > summary { color: var(--primary); }
+details.evidence p { margin: .35rem 0; }
+details.evidence .evidence-label { font-weight: 600; }
+details.evidence table.kv { margin: .2rem 0 .4rem; font-size: .86rem; }
+/* The evidence table sits inside a results table: undo its header and row styles. */
+details.evidence table.kv th, details.evidence table.kv td { border-bottom: none; padding: .2rem 1rem .2rem 0;
+                                                            vertical-align: top; }
+details.evidence table.kv th { width: 1%; white-space: nowrap; color: var(--text); font-size: .84rem;
+                               text-transform: none; letter-spacing: normal; }
+details.evidence table.kv tr:hover { background: none; }
+/* Long commands and JSON lines wrap, so they can't push the results table wider than the page. */
+details.evidence pre.code { margin: .25rem 0 .5rem; font-size: .8rem; max-height: 24rem; overflow: auto;
+                            white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .empty-state { text-align: center; padding: 3rem 1rem; }
 .empty-state h1 { font-size: 1.8rem; }
 .empty-state p { max-width: 640px; margin: .5rem auto 1rem; color: var(--muted); }

@@ -1,0 +1,17 @@
+check_id,kind,value
+accessanalyzer_enabled,verify,aws accessanalyzer list-analyzers
+config_recorder_all_regions_enabled,verify,aws configservice describe-configuration-recorder-status
+ec2_ebs_default_encryption,verify,aws ec2 get-ebs-encryption-by-default
+ec2_ebs_volume_protected_by_backup_plan,verify,aws backup list-protected-resources
+ec2_ebs_volume_snapshots_exists,verify,"aws ec2 describe-snapshots --filters ""Name=volume-id,Values={id}"""
+iam_check_saml_providers_sts,verify,aws iam list-saml-providers
+iam_securityaudit_role_created,verify,aws iam list-entities-for-policy --policy-arn arn:aws:iam::aws:policy/SecurityAudit
+iam_support_role_created,verify,aws iam list-entities-for-policy --policy-arn arn:aws:iam::aws:policy/AWSSupportAccess
+iam_user_mfa_enabled_console_access,field,password_enabled
+iam_user_mfa_enabled_console_access,field,mfa_active
+iam_user_mfa_enabled_console_access,verify,aws iam get-login-profile --user-name {name}
+iam_user_mfa_enabled_console_access,verify,aws iam list-mfa-devices --user-name {name}
+rds_instance_critical_event_subscription,verify,aws rds describe-event-subscriptions
+rds_instance_event_subscription_parameter_groups,verify,aws rds describe-event-subscriptions
+rds_instance_event_subscription_security_groups,verify,aws rds describe-event-subscriptions
+securityhub_enabled,verify,aws securityhub describe-hub

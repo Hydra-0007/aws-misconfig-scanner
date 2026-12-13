@@ -134,6 +134,7 @@ Your browser opens <http://127.0.0.1:8000>.
 - **Failed checks**: every failed check, most severe first, with filters for severity and service.
 - **Check page**: summary, impact and remediation (console steps, AWS CLI command, Terraform and CloudFormation examples), links, compliance frameworks, and the affected resources.
 - **All results**: every result (failed, passed, manual review, muted) with filters and search.
+- **Evidence**: under each result on the check page and in All results, what the scanner saw and how to check it yourself. See [Evidence](#evidence).
 - **Scan history**: past scans, each with its report. Scans can be deleted.
 - **Scan messages**: requests that AWS refused because of missing permissions. A "pass" for those checks may not cover every resource.
 
@@ -151,6 +152,21 @@ The headings for all 687 checks are in [`awsscan/data/issue_titles.csv`](awsscan
 | `issue_title` | The heading shown when the check fails |
 
 To change a heading, edit `issue_title` (for example in Excel, saved as CSV UTF-8) and restart the dashboard. Old scans and their reports pick up the change too, because headings are looked up when a page or report is built. Run `pytest` afterwards: the tests check that every check has exactly one heading, that headings are in Title Case, under 100 characters, unique, and keep the ports, days and versions from Prowler's title.
+
+### Evidence
+
+![Evidence for a public S3 bucket](docs/screenshots/evidence.png)
+
+Each result on the check page and in **All results** has an **Evidence** section that you can open:
+
+- **What the scanner saw**: the values that decided the result, for example `http_tokens: "optional"` when an EC2 instance doesn't require IMDSv2. The scanner finds them by reading the check's code in the installed Prowler, so it shows the fields the check uses, not the whole resource.
+- **Expected**: the safe setting the check looks for.
+- **Check it yourself**: read-only AWS CLI commands (`describe`, `get` or `list`) with the real resource ID and region filled in. Run them with the same read-only keys.
+- **Full configuration**: the resource as Prowler read it during the scan, with secrets masked (see [Security](#security)).
+
+Some results are about something missing, for example "no CloudTrail trail found". They have no resource configuration, so the details text and the command show what was looked for. For checks where reading the code doesn't find the right fields, [`awsscan/data/evidence.csv`](awsscan/data/evidence.csv) lists them (`field` rows) or gives the commands to show (`verify` rows). The tests check that every command is read-only and matches a real AWS API call.
+
+Evidence is only on the dashboard: the Word report and the CSV and JSON exports don't include it. Scans made with older versions of the scanner have no evidence; scan again to see it.
 
 ## The Word report
 
@@ -175,6 +191,7 @@ When you click **Download Word report**, the dashboard first asks whether to inc
   - Windows: `%LOCALAPPDATA%\aws-misconfig-scanner\`
   - Change it with `--data-dir` or the `AWSSCAN_DATA_DIR` variable. Delete scans in the dashboard, or delete the folder.
 - **Safe exports.** AWS names and tags are HTML-escaped in the dashboard. CSV cells that start with `=`, `+`, `-` or `@` get a leading `'` so spreadsheet apps don't run them as formulas.
+- **Evidence is masked before it's saved.** Prowler already replaces the secret fields it knows about, such as EC2 user data and Lambda environment variables, with `REDACTED`. In the scan process, before anything reaches the database, the scanner also masks fields named like passwords, tokens or private keys, passwords in URLs, `password=...` text and private key blocks. It saves at most 32,000 characters per resource, in the same local database as the results.
 - A few permissions in `iam/scanner-extra-permissions.json` let Prowler read data to look for leaked secrets: Lambda code (`lambda:GetFunction*`), CloudWatch log events (`logs:FilterLogEvents`) and container image layers (`ecr:BatchGetImage`, `ecr:GetDownloadUrlForLayer`). Remove those lines if you don't want that. The related checks will then show permission errors.
 
 Only scan AWS accounts you own or are allowed to audit.
@@ -203,7 +220,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-The tests take about 20 seconds. One of them runs a real Prowler scan in a separate process against the simulated account and checks the results, the Word report, and that the secret key is nowhere in the stored data.
+The tests take about 20 seconds. One of them runs a real Prowler scan in a separate process against the simulated account and checks the results, the evidence, the Word report, and that neither the secret key nor the demo account's passwords are anywhere in the stored data.
 
 ```text
 start-windows.bat one-click setup and start for Windows
@@ -218,6 +235,8 @@ awsscan/
   textfmt.py      safe rendering of Prowler's Markdown texts
   issue_titles.py problem headings for failed checks (Title Case rules, lookup, search)
   data/issue_titles.csv  the 687 problem headings
+  evidence.py     evidence on the dashboard (masking, fields, read-only verify commands)
+  data/evidence.csv      evidence fields and commands for checks that need them
   demo.py         simulated AWS account for demo mode
   web/            FastAPI app, HTML templates, CSS and JavaScript
 iam/              optional extra read-only IAM policy
