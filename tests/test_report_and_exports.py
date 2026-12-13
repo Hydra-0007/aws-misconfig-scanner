@@ -41,7 +41,11 @@ def test_word_report_contents(tmp_path):
     # s3_bucket_versioning is not a real Prowler check, so it falls back to "Failed: <Prowler title>".
     assert finding_titles[-1].endswith("[LOW] Failed: S3 bucket has versioning enabled")
     cells = [cell.text for table in document.tables for row in table.rows for cell in row.cells]
-    assert "Prowler check" in cells and "S3 bucket is not public" in cells  # the safe setting is still shown
+    # Each finding's table has no "Prowler check" or "Result" row, and the text doesn't mention them.
+    assert "Prowler check" not in cells and "S3 bucket is not public" not in cells
+    assert "Result" not in cells and not any(cell.startswith("Failed for ") for cell in cells)
+    assert "Check ID" in cells and "Compliance" in cells
+    assert "Prowler check" not in text
     assert "safe setting" not in text.split("How to read this report")[0]
     fix_first = text.split("Fix these first")[1].split("Failed findings by service")[0]
     assert "S3 Bucket Is Publicly Accessible" in fix_first
