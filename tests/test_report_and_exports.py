@@ -5,7 +5,7 @@ import re
 
 import docx
 
-from awsscan import exports, report
+from awsscan import evidence, exports, report
 from awsscan.db import Database
 from tests.helpers import make_check, make_finding, seed_scan
 
@@ -117,3 +117,19 @@ def test_compare_finds_new_and_fixed(tmp_path):
     changes = db.compare(second, first)
     assert [f["resource_name"] for f in changes["new"]] == ["c"]
     assert [f["resource_name"] for f in changes["fixed"]] == ["a"]
+
+
+def test_evidence_stays_out_of_the_report_and_exports(tmp_path):
+    """Evidence is only shown on the dashboard."""
+    db = Database(tmp_path / "scans.db")
+    check = make_check("ec2_instance_imdsv2_enabled", "EC2 instance has IMDSv2 enabled and required", "ec2", "high")
+    digest, text = evidence.prepare({"http_tokens": "evidence-marker-value"})
+    scan_id = seed_scan(db, [check], [dict(make_finding(check, "instance/i-1"), evidence_hash=digest)],
+                        evidence=[(digest, text)])
+    document = docx.Document(io.BytesIO(report.build_report(db, scan_id)))
+    texts = [p.text for p in document.paragraphs]
+    texts += [cell.text for table in document.tables for row in table.rows for cell in row.cells]
+    assert not any("evidence-marker-value" in t or "Check it yourself" in t for t in texts)
+    scan = db.get_scan(scan_id)
+    assert "evidence-marker-value" not in "".join(exports.csv_chunks(db, scan))
+    assert "evidence-marker-value" not in "".join(exports.json_chunks(db, scan))

@@ -84,6 +84,7 @@
     <noscript><button class="btn btn-ghost" type="submit">Filter</button></noscript>
   </form>
   {% if rows %}
+  {% if evidence_missing %}<p class="muted small">Evidence wasn't saved for this scan. Scans made with older versions of the scanner don't have it. Scan again to see it.</p>{% endif %}
   <table class="data">
     <thead><tr><th>Result</th><th>Resource</th><th>Region</th><th>Details</th></tr></thead>
     <tbody>
@@ -92,7 +93,7 @@
         <td>{{ m.result_badge(row.status, row.muted) }}</td>
         <td><div>{{ row.resource_name }}</div><div class="mono muted">{{ row.resource_uid }}</div></td>
         <td class="nowrap">{{ row.region }}</td>
-        <td>{{ m.details(row.status_extended) }}</td>
+        <td>{{ m.details(row.status_extended) }}{{ m.evidence(row.evidence) }}</td>
       </tr>
     {% endfor %}
     </tbody>

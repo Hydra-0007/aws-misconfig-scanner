@@ -43,9 +43,17 @@ def test_demo_scan_end_to_end(make_client):
     assert report.status_code == 200
     assert report.content[:2] == b"PK"  # a DOCX file is a ZIP archive
 
-    # The secret key must not be anywhere in the stored data.
+    # Evidence: the IMDS setting Prowler read, with a read-only command for the real instance.
+    imds = client.get("/scans/1/checks/ec2_instance_imdsv2_enabled").text
+    assert "http_tokens" in imds and "&#34;optional&#34;" in imds
+    assert "aws ec2 describe-instances --instance-ids i-" in imds and "--region us-east-1" in imds
+
+    # The secret key must not be anywhere in the stored data, and neither must the demo account's
+    # passwords (EC2 user data, IAM console password, RDS master password).
     for path in Path(client.db.path).parent.glob("demo.db*"):
-        assert DEMO_SECRET_ACCESS_KEY.encode() not in path.read_bytes(), path
+        content = path.read_bytes()
+        for secret in (DEMO_SECRET_ACCESS_KEY.encode(), b"Winter2024!", b"Example-Passw0rd"):
+            assert secret not in content, (path, secret)
 
 
 def test_failed_scan_records_a_redacted_error(tmp_path, monkeypatch):

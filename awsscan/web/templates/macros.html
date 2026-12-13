@@ -29,6 +29,37 @@
 {% endif %}
 {%- endmacro %}
 
+{# What the scanner saw for one result. ev comes from evidence.view(); None shows nothing. #}
+{% macro evidence(ev) -%}
+{% if ev %}
+<details class="evidence">
+  <summary>Evidence</summary>
+  {% if ev.observed %}
+  <p class="evidence-label">What the scanner saw</p>
+  <table class="kv">
+    {% for item in ev.observed %}
+    <tr><th class="mono">{{ item.key }}</th><td>{% if item.block %}<pre class="code">{{ item.text }}</pre>{% else %}<span class="mono">{{ item.text }}</span>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% elif ev.has_data %}
+  <p class="muted">This check doesn't point to specific fields. The full configuration is below.</p>
+  {% else %}
+  <p class="muted">Prowler had no resource configuration for this result. It's usually about something missing, as the details text says.</p>
+  {% endif %}
+  {% if ev.expected %}<p><span class="evidence-label">Expected:</span> {{ ev.expected }}</p>{% endif %}
+  {% if ev.commands %}
+  <p class="evidence-label">Check it yourself</p>
+  <p class="muted">Read-only AWS CLI commands. Run them with the same read-only keys.</p>
+  <pre class="code">{{ ev.commands }}</pre>
+  {% endif %}
+  <p class="muted">{% if ev.recorded_at %}Collected {{ ev.recorded_at|dt }} · {% endif %}Prowler {{ ev.prowler_version }} · check <span class="mono">{{ ev.check_id }}</span></p>
+  {% if ev.has_data %}
+  <details class="more"><summary>Full configuration as Prowler read it</summary><pre class="code">{{ ev.full }}</pre></details>
+  {% endif %}
+</details>
+{% endif %}
+{%- endmacro %}
+
 {% macro details(text, limit=300) -%}
 {% if text|length > limit %}{{ text[:limit] }}…
 <details class="more"><summary>Show all</summary>{{ text }}</details>

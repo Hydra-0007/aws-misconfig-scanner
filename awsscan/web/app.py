@@ -20,7 +20,7 @@ from prowler.config.config import prowler_version
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from awsscan import __version__, exports, report, textfmt
+from awsscan import __version__, evidence, exports, report, textfmt
 from awsscan.credentials import CredentialError, PendingScans, parse_keys, verify_keys
 from awsscan.db import ACTIVE_STATUSES, SEVERITIES, STATUS_FILTERS, Database
 from awsscan.demo import DEMO_ACCESS_KEY_ID, DEMO_SECRET_ACCESS_KEY
@@ -164,6 +164,14 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
         if scan["status"] in ACTIVE_STATUSES:
             raise HTTPException(status_code=409, detail="This scan is still running. Wait for it to finish.")
         return scan
+
+    def add_evidence(scan: dict[str, Any], rows: list[dict[str, Any]]) -> bool:
+        """Attach the evidence to each result. True when none of them has any (scans by older versions)."""
+        saved = db.evidence(scan["id"], (row.get("evidence_hash") for row in rows))
+        for row in rows:
+            digest = row.get("evidence_hash")
+            row["evidence"] = None if digest is None else evidence.view(row, saved.get(digest), scan)
+        return bool(rows) and all(row.get("evidence_hash") is None for row in rows)
 
     def scan_context(scan: dict[str, Any]) -> dict[str, Any]:
         summary = db.summary(scan["id"])
@@ -349,6 +357,7 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
             request, "check_detail.html", nav="history", scan=scan, check=check, rows=rows, total=total,
             page=page, pages=max((total + PAGE_SIZE - 1) // PAGE_SIZE, 1),
             filters={"status": status, "region": region}, options=db.filter_options(scan_id),
+            evidence_missing=add_evidence(scan, rows),
         )
 
     @app.get("/scans/{scan_id}/results", response_class=HTMLResponse)
@@ -367,6 +376,7 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
             request, "results.html", nav="history", scan=scan, rows=rows, total=total, page=page,
             pages=max((total + PAGE_SIZE - 1) // PAGE_SIZE, 1), options=db.filter_options(scan_id),
             filters={"status": status, "severity": severity, "service": service, "region": region, "q": q},
+            evidence_missing=add_evidence(scan, rows),
         )
 
     @app.get("/scans/{scan_id}/problems", response_class=HTMLResponse)
