@@ -46,6 +46,19 @@ TEXT_GREY = RGBColor(0x5C, 0x68, 0x78)
 _ILLEGAL_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 _LIST_MARKER = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
 
+# The Word report doesn't name the scanning tool (Prowler) or link to its website (hub.prowler.com,
+# docs.prowler.com). A few of its check texts mention it; these rules turn that into neutral words.
+_TOOL_URL = re.compile(r"https?://\S*prowler\S*", re.IGNORECASE)
+_TOOL_NAME_RULES = (
+    (re.compile(r"\b([Tt])he Prowler finding\b"), r"\1he finding"),
+    (re.compile(r"\bRe-run Prowler\b", re.IGNORECASE), "Re-run the scan"),
+    (re.compile(r"\bProwler Cloud\b"), "the scanner"),
+    (re.compile(r"\b([Tt])he Prowler\b"), r"\1he scanner"),
+    (re.compile(r"\bProwler's\b"), "the scanner's"),
+    (re.compile(r"\bProwler\b"), "the scanner"),
+    (re.compile(r"prowler", re.IGNORECASE), "scanner"),  # inside tag names and other words
+)
+
 # Client report: suggested time to fix each severity, and what each level means.
 FIX_WITHIN = {"critical": "7 days", "high": "30 days", "medium": "90 days", "low": "90 days",
               "informational": "When convenient"}
@@ -83,6 +96,19 @@ _AFTER_SHD_IN_TCPR = (
 def clean(value: Any) -> str:
     """Text without characters that are not allowed in Word files."""
     return _ILLEGAL_XML.sub("", "" if value is None else str(value))
+
+
+def _tool_free(text: str | None) -> str:
+    """A check text (summary, impact, fix steps) without the scanning tool's name or links to its website."""
+    text = _TOOL_URL.sub("", text or "")
+    for pattern, replacement in _TOOL_NAME_RULES:
+        text = pattern.sub(replacement, text)
+    return text
+
+
+def _tool_free_details(text: str) -> str:
+    """Result details contain real resource names, which must stay exact. Only the tool's own wording changes."""
+    return re.sub(r"\bProwler's\b", "the scanner's", text)
 
 
 def _shorten(text: str, limit: int = 1000, client: bool = False) -> str:
@@ -436,7 +462,7 @@ def _new_document(scan: dict[str, Any], client: ClientDetails | None = None) -> 
         props.title = f"AWS security assessment for account {scan['account_id']}"
         props.subject = "AWS misconfiguration scan"
         props.author = "aws-misconfig-scanner"
-        props.comments = f"Created by aws-misconfig-scanner {__version__} with Prowler {scan.get('prowler_version') or ''}"
+        props.comments = f"Created by aws-misconfig-scanner {__version__}"
     else:
         props.title = f"AWS security assessment for {_client_label(scan, client)}"
         props.subject = "AWS security assessment"
@@ -487,7 +513,7 @@ def _cover(doc: Any, scan: dict[str, Any], summary: dict[str, Any], problem_coun
             ("Duration", _duration(scan)),
             ("Checks run", f"{scan['checks_done']:,} of {scan['checks_total']:,}"),
             ("Scan status", scan["status"].capitalize()),
-            ("Scanner", f"aws-misconfig-scanner {__version__} with Prowler {scan.get('prowler_version') or '—'}"),
+            ("Scanner", f"aws-misconfig-scanner {__version__}"),
             ("Report created", datetime.now().astimezone().strftime("%d %B %Y, %H:%M %Z").strip()),
         ],
     )
@@ -582,7 +608,7 @@ def _summary(doc: Any, scan: dict[str, Any], summary: dict[str, Any], issues: li
         "**Critical** and **high** findings can lead directly to data exposure or account takeover. Fix them first.",
         "**Medium** and **low** findings weaken your defences or your ability to detect attacks.",
         "**Manual review** means the scanner can't decide on its own. Someone needs to check it.",
-        "**Muted** findings belong to resources that AWS Control Tower manages. Prowler mutes them by default "
+        "**Muted** findings belong to resources that AWS Control Tower manages. The scanner mutes them by default "
         "because you shouldn't change those resources by hand.",
         "A passed check means no problem was found in the resources the scanner could read. "
         "It doesn't guarantee that the account is secure.",
@@ -600,7 +626,8 @@ def _finding(doc: Any, label: str, check: dict[str, Any], rows: list[dict[str, A
     tag.font.color.rgb = RGBColor.from_string(SEVERITY_FILL[check["severity"]])
     heading.add_run(clean(check["issue_title"]))
 
-    frameworks = sorted(check["compliance"])
+    # Prowler's own score (ProwlerThreatScore) is not a framework the reader needs.
+    frameworks = sorted(name for name in check["compliance"] if "prowler" not in name.lower())
     framework_text = ", ".join(frameworks[:MAX_FRAMEWORKS])
     if len(frameworks) > MAX_FRAMEWORKS:
         framework_text += f" and {len(frameworks) - MAX_FRAMEWORKS} more"
@@ -636,7 +663,8 @@ def _finding(doc: Any, label: str, check: dict[str, Any], rows: list[dict[str, A
     if include_steps and check["remediation_cli"]:
         _label(doc, "AWS CLI")
         _code(doc, check["remediation_cli"])
-    links = [u for u in [check["recommendation_url"], *check["additional_urls"]] if u]
+    # No links to Prowler's website (hub.prowler.com, docs.prowler.com). The AWS documentation links stay.
+    links = [u for u in [check["recommendation_url"], *check["additional_urls"]] if u and "prowler" not in u.lower()]
     if links:
         _label(doc, "More information")
         for url in list(dict.fromkeys(links))[:5]:
@@ -649,7 +677,8 @@ def _finding(doc: Any, label: str, check: dict[str, Any], rows: list[dict[str, A
         doc,
         ["Resource", "Region", "Details"],
         [[f"{r['resource_name']}\n{r['resource_uid']}" if r["resource_name"] and r["resource_name"] != r["resource_uid"]
-          else r["resource_uid"] or r["resource_name"], r["region"], _shorten(r["status_extended"], client=client)]
+          else r["resource_uid"] or r["resource_name"], r["region"],
+          _shorten(_tool_free_details(r["status_extended"]), client=client)]
          for r in rows],
         [5.6, 2.4, 9],
     )
@@ -657,6 +686,16 @@ def _finding(doc: Any, label: str, check: dict[str, Any], rows: list[dict[str, A
         more = "The full list is available on request." if client else "The CSV export in the dashboard has the full list."
         _note(doc, f"Showing the first {len(rows):,} of {total:,} resources. {more}")
     doc.add_paragraph()
+
+
+def _load_check(db: Database, scan_id: int, check_id: str) -> dict[str, Any] | None:
+    """A check with its texts ready for the report (see _tool_free)."""
+    check = db.get_check(scan_id, check_id)
+    if check is not None:
+        for key in ("title", "issue_title", "description", "risk", "recommendation", "remediation_console",
+                    "remediation_cli"):
+            check[key] = _tool_free(check[key])
+    return check
 
 
 def _by_severity(issues: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -697,7 +736,7 @@ def _findings(doc: Any, db: Database, scan_id: int, issues: list[dict[str, Any]]
         doc.add_heading(f"{severity.capitalize()} severity ({_plural(len(group), noun)})", level=2)
         for issue in group:
             number += 1
-            check = db.get_check(scan_id, issue["check_id"])
+            check = _load_check(db, scan_id, issue["check_id"])
             rows, total = db.results(scan_id, status="failed", check_id=issue["check_id"], limit=MAX_RESOURCES_PER_CHECK)
             label = ids[issue["check_id"]] if client else f"2.{number}"
             _finding(doc, label, check, rows, total, include_steps, client)
@@ -709,7 +748,8 @@ def _appendices(doc: Any, db: Database, scan: dict[str, Any], summary: dict[str,
     manual = db.checks_by_status(scan["id"], "manual")
     if manual:
         doc.add_paragraph("The scanner can't decide these on its own. Ask someone who knows the account to review them.")
-        _table(doc, ["Service", "Check"], [[c["service"], c["title"]] for c in manual[:MAX_MANUAL_CHECKS]], [3.5, 13.5])
+        _table(doc, ["Service", "Check"], [[c["service"], _tool_free(c["title"])] for c in manual[:MAX_MANUAL_CHECKS]],
+               [3.5, 13.5])
     else:
         doc.add_paragraph("None.")
 
@@ -735,13 +775,13 @@ def _appendices(doc: Any, db: Database, scan: dict[str, Any], summary: dict[str,
     elif not counts["expired"]:
         doc.add_paragraph("None. The scanning user could read everything the checks asked for.")
     if counts["other"]:
-        _note(doc, f"Prowler also logged {_plural(counts['other'], 'other message')}. Most are harmless. "
+        _note(doc, f"The scan also logged {_plural(counts['other'], 'other message')}. Most are harmless. "
                    "They are listed in the dashboard under Scan messages.")
 
     doc.add_heading("Appendix C. About this scan", level=1)
     for line in (
-        f"The scan used Prowler {scan.get('prowler_version') or ''}, an open-source cloud security tool, "
-        "through aws-misconfig-scanner. It only made read-only AWS API calls and changed nothing in the account.",
+        f"The scan used aws-misconfig-scanner {__version__}. It only made read-only AWS API calls and changed "
+        "nothing in the account.",
         f"It checked {_regions_text(scan['regions'])} and recorded {summary['total']:,} results.",
         "The AWS keys used for the scan were kept in memory only. They are not stored in this report or anywhere else.",
         "Many checks map to compliance frameworks such as CIS, PCI DSS, ISO 27001 and the AWS Foundational "
@@ -945,7 +985,7 @@ def _executive_summary(doc: Any, db: Database, scan: dict[str, Any], summary: di
             paragraph.add_run(clean(issue["issue_title"])).bold = True
             extra = paragraph.add_run(f"  ({ids[issue['check_id']]}, {_plural(issue['failed'], 'resource')})")
             extra.font.color.rgb = TEXT_GREY
-            check = db.get_check(scan["id"], issue["check_id"])
+            check = _load_check(db, scan["id"], issue["check_id"])
             reason = _first_sentence(check["risk"] if check else "")
             if reason:
                 line = doc.add_paragraph()
@@ -978,9 +1018,9 @@ def _scope(doc: Any, db: Database, scan: dict[str, Any], summary: dict[str, Any]
     doc.add_heading("Approach", level=2)
     for line in (
         "We used read-only access, so the review could not change anything in the account.",
-        "Automated checks compared the account's settings with AWS security best practices. The checks come from "
-        "Prowler, an open-source cloud security tool, and map to frameworks such as the CIS AWS Foundations "
-        "Benchmark, PCI DSS, ISO 27001 and the AWS Foundational Security Best Practices.",
+        "Automated checks compared the account's settings with AWS security best practices. The checks map to "
+        "frameworks such as the CIS AWS Foundations Benchmark, PCI DSS, ISO 27001 and the AWS Foundational "
+        "Security Best Practices.",
         "Each problem found has a severity from Critical to Low. Appendix A explains what each level means.",
     ):
         doc.add_paragraph(line, style="List Bullet")
@@ -1076,7 +1116,8 @@ def _client_appendices(doc: Any, db: Database, scan: dict[str, Any], client: Cli
     manual = db.checks_by_status(scan["id"], "manual")
     if manual:
         doc.add_paragraph("The automated checks can't decide these. Someone who knows the account should review them.")
-        _table(doc, ["Service", "Check"], [[c["service"], c["title"]] for c in manual[:MAX_MANUAL_CHECKS]], [3.5, 13.5])
+        _table(doc, ["Service", "Check"], [[c["service"], _tool_free(c["title"])] for c in manual[:MAX_MANUAL_CHECKS]],
+               [3.5, 13.5])
     else:
         doc.add_paragraph("None.")
 
@@ -1089,8 +1130,6 @@ def _client_appendices(doc: Any, db: Database, scan: dict[str, Any], client: Cli
         "It is not a guarantee that the account is secure, and it does not replace a full security audit or a "
         "penetration test.",
         "The review used read-only access keys. They were kept in memory only and are not in this report.",
-        f"The checks come from Prowler {scan.get('prowler_version') or ''}, an open-source cloud security tool "
-        "(Apache License 2.0).",
         "This report is confidential. Share it only with people who need it.",
     ]
     for line in lines:
@@ -1113,6 +1152,8 @@ def build_report(db: Database, scan_id: int, include_steps: bool = True,
         raise ValueError(f"Scan {scan_id} doesn't exist.")
     summary = db.summary(scan_id)
     issues = db.issues(scan_id)
+    for issue in issues:
+        issue["issue_title"] = _tool_free(issue["issue_title"])
     problem_counts = db.problem_counts(scan_id)
     doc = _new_document(scan, client)
     if client is None:

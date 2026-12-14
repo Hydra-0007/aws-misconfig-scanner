@@ -192,6 +192,17 @@ The same page has a **Download for client** button. It makes a version of the re
 
 It leaves out what only matters to you: Prowler check IDs, the IAM user that ran the scan, permission errors, and notes that point to the dashboard or its CSV export. The fix-steps question applies to both versions. To change the fix-by times, edit `FIX_WITHIN` in `awsscan/report.py`.
 
+### No mention of Prowler
+
+Neither version of the Word report names Prowler or links to its website:
+
+- **More information** keeps the AWS documentation links and leaves out hub.prowler.com and docs.prowler.com.
+- The **Compliance** row leaves out Prowler's own score (ProwlerThreatScore).
+- The few check texts that mention Prowler say "the scanner" instead, for example "Re-run the scan to confirm the check passes".
+- The cover and the last appendix name aws-misconfig-scanner without the Prowler version.
+
+Resource names and IDs stay exactly as AWS returned them, even if one contains the word, for example a role called `ProwlerScanRole`. The dashboard and the CSV and JSON exports are unchanged.
+
 ## Security
 
 - **Keys stay in memory.** They are never written to the database, logs, reports or exports. After **Check keys**, they wait in memory for up to 10 minutes (one use only), then move to the scan process, which exits when the scan ends.
