@@ -179,6 +179,19 @@ Evidence is only on the dashboard: the Word report and the CSV and JSON exports 
 
 When you click **Download Word report**, the dashboard first asks whether to include the hands-on fix steps (the AWS console walkthrough and the AWS CLI command). Choose **No** for a shorter report with just the summary, impact and remediation text; the step-by-step instructions are left out.
 
+### Report for your client
+
+The same page has a **Download for client** button. It makes a version of the report to send to the owner of the account, for example when you scan a client's account:
+
+- Cover page with the client name, who prepared the report, a reference, the assessment date and the overall risk. You type these on the download page, and all of them are optional.
+- Executive summary in plain language: overall risk, problems by severity, the five most important problems and what to fix first
+- Scope and approach, with the limits of an automated, read-only review
+- Remediation plan: critical problems within 7 days, high within 30 days, medium and low within 90 days
+- Findings at a glance: every problem with an ID (F-01, F-02, ...), its severity, affected resources and fix-by time
+- Detailed findings under the same IDs, then what each severity means, the checks that need manual review, and a short disclaimer
+
+It leaves out what only matters to you: Prowler check IDs, the IAM user that ran the scan, permission errors, and notes that point to the dashboard or its CSV export. The fix-steps question applies to both versions. To change the fix-by times, edit `FIX_WITHIN` in `awsscan/report.py`.
+
 ## Security
 
 - **Keys stay in memory.** They are never written to the database, logs, reports or exports. After **Check keys**, they wait in memory for up to 10 minutes (one use only), then move to the scan process, which exits when the scan ends.
@@ -230,7 +243,7 @@ awsscan/
   credentials.py  key checks with STS, short-lived in-memory key store
   scanner.py      runs Prowler in a separate process and saves results
   db.py           SQLite storage
-  report.py       Word report
+  report.py       Word report (your version and the client version)
   exports.py      CSV and JSON exports
   textfmt.py      safe rendering of Prowler's Markdown texts
   issue_titles.py problem headings for failed checks (Title Case rules, lookup, search)

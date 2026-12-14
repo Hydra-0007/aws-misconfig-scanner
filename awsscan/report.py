@@ -6,17 +6,24 @@ remediation, affected resources), then appendices.
 Each finding's remediation can include the AWS console steps and the AWS CLI
 command. The dashboard asks the reader whether to include those before the
 download, and passes include_steps through to build_report.
+
+The client version (build_report with client details) is written for the
+account owner instead of the person who ran the scan: a cover with the client's
+name, an executive summary, a findings table with IDs (F-01, F-02, ...), a
+remediation plan, and no scanner internals such as check IDs, the scanning
+user or links to the dashboard.
 """
 
 from __future__ import annotations
 
 import io
 import re
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any
 
 from docx import Document
-from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.table import WD_ROW_HEIGHT_RULE, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.oxml import OxmlElement
@@ -34,8 +41,30 @@ MAX_FRAMEWORKS = 12
 SEVERITY_FILL = {"critical": "7A1212", "high": "D0342C", "medium": "E8710A", "low": "C99A06", "informational": "6B7785"}
 SEVERITY_FONT = {"critical": "FFFFFF", "high": "FFFFFF", "medium": "FFFFFF", "low": "1C1600", "informational": "FFFFFF"}
 HEADER_FILL = "1C2430"
+ACCENT_FILL = "FFB547"  # the dashboard's brand colour
 TEXT_GREY = RGBColor(0x5C, 0x68, 0x78)
 _ILLEGAL_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+_LIST_MARKER = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
+
+# Client report: suggested time to fix each severity, and what each level means.
+FIX_WITHIN = {"critical": "7 days", "high": "30 days", "medium": "90 days", "low": "90 days",
+              "informational": "When convenient"}
+SEVERITY_MEANING = {
+    "critical": "Can lead directly to data exposure or account takeover.",
+    "high": "A serious weakness that can lead to data exposure or account takeover.",
+    "medium": "Weakens your defences or your ability to detect attacks.",
+    "low": "A small weakness or a missed best practice.",
+    "informational": "Good to know. No direct risk.",
+}
+
+
+@dataclass(frozen=True)
+class ClientDetails:
+    """Who a client report is for and who prepared it. Every field is optional."""
+
+    name: str = ""
+    prepared_by: str = ""
+    reference: str = ""
 
 # Child elements that must come after w:shd (Word rejects files with the wrong order).
 _AFTER_SHD_IN_PPR = (
@@ -56,13 +85,23 @@ def clean(value: Any) -> str:
     return _ILLEGAL_XML.sub("", "" if value is None else str(value))
 
 
-def _shorten(text: str, limit: int = 1000) -> str:
+def _shorten(text: str, limit: int = 1000, client: bool = False) -> str:
     """Some Prowler details list hundreds of IAM actions. The CSV export keeps the full text."""
-    return text if len(text) <= limit else text[:limit].rstrip() + " … (shortened, see the CSV export)"
+    if len(text) <= limit:
+        return text
+    # The client doesn't have the dashboard, so don't point them to its CSV export.
+    return text[:limit].rstrip() + (" … (shortened)" if client else " … (shortened, see the CSV export)")
 
 
-def filename(scan: dict[str, Any]) -> str:
+def _slug(text: str) -> str:
+    """Letters, digits and dashes only, so typed text is safe in a download file name."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:60].strip("-")
+
+
+def filename(scan: dict[str, Any], client: ClientDetails | None = None) -> str:
     day = (scan.get("finished_at") or scan["created_at"])[:10]
+    if client is not None:
+        return f"aws-security-report-{_slug(client.name) or scan['account_id']}-{day}.docx"
     return f"aws-security-report-{scan['account_id']}-{day}-scan{scan['id']}.docx"
 
 
@@ -70,6 +109,30 @@ def _when(value: str | None) -> str:
     if not value:
         return "—"
     return datetime.fromisoformat(value).astimezone().strftime("%d %B %Y, %H:%M %Z").strip()
+
+
+def _day(value: str | None) -> str:
+    """A date without the time, for example 4 December 2026."""
+    moment = datetime.fromisoformat(value).astimezone() if value else datetime.now().astimezone()
+    return f"{moment.day} {moment:%B %Y}"
+
+
+def _first_sentence(text: str | None, limit: int = 220) -> str:
+    """The first sentence of a Prowler text, without Markdown, as a one-line reason."""
+    lines = [_LIST_MARKER.sub("", line).strip() for line in textfmt.to_plain(text).split("\n")]
+    lines = [line for line in lines if line]
+    if not lines:
+        return ""
+    first = lines[0]
+    if first.endswith(":") and len(lines) > 1:  # "Without timely rotation:" followed by a list
+        first = f"{first} {lines[1]}"
+    match = re.match(r"(.+?[.!?])(?:\s|$)", first)
+    sentence = match.group(1) if match else first
+    if len(sentence) > limit:
+        sentence = sentence[:limit].rsplit(" ", 1)[0].rstrip(",;:") + " …"
+    elif sentence[-1] not in ".!?":
+        sentence += "."
+    return clean(sentence)
 
 
 def _duration(scan: dict[str, Any]) -> str:
@@ -115,6 +178,30 @@ def _shade_paragraph(paragraph: Any, fill: str) -> None:
     paragraph._p.get_or_add_pPr().insert_element_before(shd, *_AFTER_SHD_IN_PPR)
 
 
+def _cell_border(cell: Any, color: str, size: int, sides: tuple[str, ...] = ("left", "right")) -> None:
+    """Border on some sides of a cell. size is in eighths of a point."""
+    borders = OxmlElement("w:tcBorders")
+    for side in ("top", "left", "bottom", "right"):  # the order Word expects
+        if side in sides:
+            edge = OxmlElement(f"w:{side}")
+            edge.set(qn("w:val"), "single")
+            edge.set(qn("w:sz"), str(size))
+            edge.set(qn("w:space"), "0")
+            edge.set(qn("w:color"), color)
+            borders.append(edge)
+    cell._tc.get_or_add_tcPr().insert_element_before(borders, "w:shd", *_AFTER_SHD_IN_TCPR)
+
+
+def _keep_rows_whole(table: Any) -> None:
+    """Don't split a table row across two pages."""
+    for row in table.rows:
+        cant_split = OxmlElement("w:cantSplit")
+        row._tr.get_or_add_trPr().insert_element_before(
+            cant_split, "w:trHeight", "w:tblHeader", "w:tblCellSpacing", "w:jc", "w:hidden", "w:ins", "w:del",
+            "w:trPrChange",
+        )
+
+
 def _repeat_header(row: Any) -> None:
     header = OxmlElement("w:tblHeader")
     header.set(qn("w:val"), "true")
@@ -153,7 +240,14 @@ def _table(doc: Any, headers: list[str], rows: list[list[Any]], widths_cm: list[
     for row in all_rows:
         for cell, width in zip(row.cells, widths_cm):
             cell.width = Cm(width)
+    _grid_widths(table, widths_cm)
     return table
+
+
+def _grid_widths(table: Any, widths_cm: list[float]) -> None:
+    """Word sizes columns from the cell widths, LibreOffice and Google Docs from the table grid. Set both."""
+    for column, width in zip(table.columns, widths_cm):
+        column.width = Cm(width)
 
 
 def _kv_table(doc: Any, pairs: list[tuple[str, Any]], key_width: float = 4.5, value_width: float = 12.5) -> Any:
@@ -166,6 +260,7 @@ def _kv_table(doc: Any, pairs: list[tuple[str, Any]], key_width: float = 4.5, va
         _shade_cell(key_cell, "EEF1F5")
         _set_cell(value_cell, value)
         key_cell.width, value_cell.width = Cm(key_width), Cm(value_width)
+    _grid_widths(table, [key_width, value_width])
     return table
 
 
@@ -288,7 +383,11 @@ def _note(doc: Any, text: str, size: float = 9) -> Any:
 # ------------------------------------------------------------- document
 
 
-def _new_document(scan: dict[str, Any]) -> Any:
+def _client_label(scan: dict[str, Any], client: ClientDetails) -> str:
+    return clean(client.name) or f"AWS account {scan['account_id']}"
+
+
+def _new_document(scan: dict[str, Any], client: ClientDetails | None = None) -> Any:
     doc = Document()
     styles = doc.styles
     normal = styles["Normal"]
@@ -313,22 +412,39 @@ def _new_document(scan: dict[str, Any]) -> Any:
 
     header = section.header.paragraphs[0]
     header.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    run = header.add_run(f"AWS security assessment · account {scan['account_id']} · Confidential")
+    if client is None:
+        header_text = f"AWS security assessment · account {scan['account_id']} · Confidential"
+    else:
+        header_text = f"{_client_label(scan, client)} · AWS Security Assessment · Confidential"
+    run = header.add_run(header_text)
     run.font.size = Pt(8)
     run.font.color.rgb = TEXT_GREY
 
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    if client is not None and client.prepared_by:
+        prepared = footer.add_run(f"Prepared by {clean(client.prepared_by)}   ·   ")
+        prepared.font.size = Pt(8)
+        prepared.font.color.rgb = TEXT_GREY
     footer.add_run("Page ").font.size = Pt(8)
     _add_field(footer, "PAGE")
     footer.add_run(" of ").font.size = Pt(8)
     _add_field(footer, "NUMPAGES")
 
     props = doc.core_properties
-    props.title = f"AWS security assessment for account {scan['account_id']}"
-    props.subject = "AWS misconfiguration scan"
-    props.author = "aws-misconfig-scanner"
-    props.comments = f"Created by aws-misconfig-scanner {__version__} with Prowler {scan.get('prowler_version') or ''}"
+    if client is None:
+        props.title = f"AWS security assessment for account {scan['account_id']}"
+        props.subject = "AWS misconfiguration scan"
+        props.author = "aws-misconfig-scanner"
+        props.comments = f"Created by aws-misconfig-scanner {__version__} with Prowler {scan.get('prowler_version') or ''}"
+    else:
+        props.title = f"AWS security assessment for {_client_label(scan, client)}"
+        props.subject = "AWS security assessment"
+        props.author = clean(client.prepared_by)
+        props.last_modified_by = clean(client.prepared_by)
+        props.comments = ""
+        # Otherwise the file properties show the date of python-docx's built-in template.
+        props.created = props.modified = datetime.now(timezone.utc).replace(microsecond=0)
     return doc
 
 
@@ -476,10 +592,10 @@ def _summary(doc: Any, scan: dict[str, Any], summary: dict[str, Any], issues: li
     _page_break(doc)
 
 
-def _finding(doc: Any, number: int, check: dict[str, Any], rows: list[dict[str, Any]], total: int,
-             include_steps: bool) -> None:
+def _finding(doc: Any, label: str, check: dict[str, Any], rows: list[dict[str, Any]], total: int,
+             include_steps: bool, client: bool = False) -> None:
     heading = doc.add_heading(level=3)
-    heading.add_run(f"2.{number}  ")
+    heading.add_run(f"{label}  ")
     tag = heading.add_run(f"[{check['severity'].upper()}] ")
     tag.font.color.rgb = RGBColor.from_string(SEVERITY_FILL[check["severity"]])
     heading.add_run(clean(check["issue_title"]))
@@ -488,17 +604,23 @@ def _finding(doc: Any, number: int, check: dict[str, Any], rows: list[dict[str, 
     framework_text = ", ".join(frameworks[:MAX_FRAMEWORKS])
     if len(frameworks) > MAX_FRAMEWORKS:
         framework_text += f" and {len(frameworks) - MAX_FRAMEWORKS} more"
-    _kv_table(
-        doc,
-        [
+    if client:
+        # No Prowler check ID: it means nothing to the client. The F-ID identifies the finding.
+        pairs = [
+            ("Severity", check["severity"].capitalize()),
+            ("Affected resources", f"{total:,}"),
+            ("Fix within", FIX_WITHIN.get(check["severity"], "—")),
+            ("Service", check["service"]),
+            ("Compliance", framework_text or "—"),
+        ]
+    else:
+        pairs = [
             ("Severity", check["severity"].capitalize()),
             ("Service", check["service"]),
             ("Check ID", check["check_id"]),
             ("Compliance", framework_text or "—"),
-        ],
-        key_width=3.6,
-        value_width=13.4,
-    )
+        ]
+    _kv_table(doc, pairs, key_width=3.6, value_width=13.4)
 
     _label(doc, "Summary")
     _markdown(doc, check["description"])
@@ -527,34 +649,58 @@ def _finding(doc: Any, number: int, check: dict[str, Any], rows: list[dict[str, 
         doc,
         ["Resource", "Region", "Details"],
         [[f"{r['resource_name']}\n{r['resource_uid']}" if r["resource_name"] and r["resource_name"] != r["resource_uid"]
-          else r["resource_uid"] or r["resource_name"], r["region"], _shorten(r["status_extended"])] for r in rows],
+          else r["resource_uid"] or r["resource_name"], r["region"], _shorten(r["status_extended"], client=client)]
+         for r in rows],
         [5.6, 2.4, 9],
     )
     if total > len(rows):
-        _note(doc, f"Showing the first {len(rows):,} of {total:,} resources. The CSV export in the dashboard has the full list.")
+        more = "The full list is available on request." if client else "The CSV export in the dashboard has the full list."
+        _note(doc, f"Showing the first {len(rows):,} of {total:,} resources. {more}")
     doc.add_paragraph()
 
 
-def _findings(doc: Any, db: Database, scan_id: int, issues: list[dict[str, Any]], include_steps: bool) -> None:
-    doc.add_heading("2. Findings", level=1)
+def _by_severity(issues: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Failed checks in report order: grouped by severity, most severe first."""
+    return [issue for severity in SEVERITIES for issue in issues if issue["severity"] == severity]
+
+
+def _finding_ids(issues: list[dict[str, Any]]) -> dict[str, str]:
+    """Client report IDs (F-01, F-02, ...) by check ID, in report order."""
+    ordered = _by_severity(issues)
+    width = max(2, len(str(len(ordered))))
+    return {issue["check_id"]: f"F-{number:0{width}d}" for number, issue in enumerate(ordered, start=1)}
+
+
+def _findings(doc: Any, db: Database, scan_id: int, issues: list[dict[str, Any]], include_steps: bool,
+              client: bool = False) -> None:
+    doc.add_heading("5. Detailed findings" if client else "2. Findings", level=1)
     if not issues:
-        doc.add_paragraph("No checks failed.")
+        doc.add_paragraph("No problems found." if client else "No checks failed.")
         return
-    doc.add_paragraph(
-        "Each problem below has a summary, its impact and the remediation, followed by "
-        "the affected resources. The most severe problems come first."
-    )
+    if client:
+        doc.add_paragraph(
+            "Each finding below has a summary, its impact and the remediation, followed by the affected "
+            "resources. The IDs match the table in section 4."
+        )
+    else:
+        doc.add_paragraph(
+            "Each problem below has a summary, its impact and the remediation, followed by "
+            "the affected resources. The most severe problems come first."
+        )
+    ids = _finding_ids(issues)
     number = 0
     for severity in SEVERITIES:
         group = [issue for issue in issues if issue["severity"] == severity]
         if not group:
             continue
-        doc.add_heading(f"{severity.capitalize()} severity ({_plural(len(group), 'check')})", level=2)
+        noun = "finding" if client else "check"
+        doc.add_heading(f"{severity.capitalize()} severity ({_plural(len(group), noun)})", level=2)
         for issue in group:
             number += 1
             check = db.get_check(scan_id, issue["check_id"])
             rows, total = db.results(scan_id, status="failed", check_id=issue["check_id"], limit=MAX_RESOURCES_PER_CHECK)
-            _finding(doc, number, check, rows, total, include_steps)
+            label = ids[issue["check_id"]] if client else f"2.{number}"
+            _finding(doc, label, check, rows, total, include_steps, client)
 
 
 def _appendices(doc: Any, db: Database, scan: dict[str, Any], summary: dict[str, Any]) -> None:
@@ -604,23 +750,385 @@ def _appendices(doc: Any, db: Database, scan: dict[str, Any], summary: dict[str,
         doc.add_paragraph(clean(line), style="List Bullet")
 
 
-def build_report(db: Database, scan_id: int, include_steps: bool = True) -> bytes:
+# ------------------------------------------------------- client report
+
+
+def _owner_text(scan: dict[str, Any], client: ClientDetails) -> str:
+    if client.name:
+        return f"the AWS account of {clean(client.name)} ({scan['account_id']})"
+    return f"AWS account {scan['account_id']}"
+
+
+def _cover_band(doc: Any) -> None:
+    """Dark title band with a thin accent line under it, across the page."""
+    band = doc.add_table(rows=2, cols=1)
+    band.alignment = WD_TABLE_ALIGNMENT.CENTER
+    band.autofit = False
+    title_cell, line_cell = band.rows[0].cells[0], band.rows[1].cells[0]
+    for cell, fill in ((title_cell, HEADER_FILL), (line_cell, ACCENT_FILL)):
+        cell.width = Cm(17)
+        _shade_cell(cell, fill)
+    band.rows[1].height = Cm(0.18)
+    band.rows[1].height_rule = WD_ROW_HEIGHT_RULE.EXACTLY
+    title = title_cell.paragraphs[0]
+    title.paragraph_format.space_before = Pt(30)
+    title.paragraph_format.space_after = Pt(2)
+    title.paragraph_format.left_indent = Cm(0.5)
+    run = title.add_run("AWS Security Assessment")
+    run.font.size = Pt(30)
+    run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+    subtitle = title_cell.add_paragraph()
+    subtitle.paragraph_format.space_after = Pt(30)
+    subtitle.paragraph_format.left_indent = Cm(0.5)
+    run = subtitle.add_run("Cloud security configuration review")
+    run.font.size = Pt(13)
+    run.font.color.rgb = RGBColor(0xC9, 0xD2, 0xDE)
+
+
+def _client_cover(doc: Any, scan: dict[str, Any], summary: dict[str, Any], problem_counts: dict[str, int],
+                  client: ClientDetails) -> None:
+    doc.add_paragraph()
+    _cover_band(doc)
+
+    label = doc.add_paragraph()
+    label.paragraph_format.space_before = Pt(36)
+    label.paragraph_format.space_after = Pt(0)
+    run = label.add_run("PREPARED FOR")
+    run.bold = True
+    run.font.size = Pt(9)
+    run.font.color.rgb = TEXT_GREY
+    name = doc.add_paragraph()
+    name.paragraph_format.space_after = Pt(18)
+    run = name.add_run(_client_label(scan, client))
+    run.bold = True
+    run.font.size = Pt(22)
+    run.font.color.rgb = RGBColor(0x1C, 0x24, 0x30)
+
+    pairs: list[tuple[str, Any]] = []
+    if client.prepared_by:
+        pairs.append(("Prepared by", clean(client.prepared_by)))
+    if client.reference:
+        pairs.append(("Reference", clean(client.reference)))
+    pairs += [
+        ("AWS account", scan["account_id"]),
+        ("Regions", _regions_text(scan["regions"]).capitalize()),
+        ("Assessment date", _day(scan.get("finished_at") or scan["created_at"])),
+        ("Report date", _day(None)),
+        ("Classification", "Confidential"),
+    ]
+    _kv_table(doc, pairs)
+
+    doc.add_paragraph()
+    highest = summary["highest_severity"]
+    badge = doc.add_table(rows=1, cols=2)
+    badge.autofit = False
+    key, value = badge.rows[0].cells
+    _set_cell(key, "Overall risk", bold=True, size=12)
+    _shade_cell(key, "EEF1F5")
+    _set_cell(value, highest.upper() if highest else "NO PROBLEMS FOUND", bold=True, size=12,
+              color=SEVERITY_FONT.get(highest or "", "FFFFFF"))
+    _shade_cell(value, SEVERITY_FILL.get(highest or "", "157F3B"))
+    for cell, width in ((key, 4.5), (value, 5.5)):
+        cell.width = Cm(width)
+        cell.paragraphs[0].paragraph_format.space_before = Pt(5)
+        cell.paragraphs[0].paragraph_format.space_after = Pt(5)
+    _grid_widths(badge, [4.5, 5.5])
+    value.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    _note(doc, "Based on the most severe problem found." if highest else "No problems found in this review.")
+
+    doc.add_paragraph()
+    if scan["demo"]:
+        _note(doc, "Demo report: this review ran against a simulated AWS account, not a real one.", size=10)
+    if scan["status"] != "completed":
+        _note(doc, "This review did not finish. The report only covers the checks that ran.", size=10)
+    if problem_counts["expired"]:
+        _note(doc, "The temporary access expired during the review, so the results are incomplete.", size=10)
+    _note(doc, f"Confidential. This report describes security weaknesses in {_owner_text(scan, client)}. "
+               "Share it only with people who need it.", size=10)
+    _page_break(doc)
+
+
+def _severity_tiles(doc: Any, summary: dict[str, Any]) -> None:
+    """One coloured tile per severity with the number of problems."""
+    tiles = doc.add_table(rows=2, cols=len(SEVERITIES))
+    tiles.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tiles.autofit = False
+    for index, severity in enumerate(SEVERITIES):
+        count = summary["by_severity"][severity]["checks"]
+        fill = SEVERITY_FILL[severity] if count else "E3E8EF"
+        font = SEVERITY_FONT[severity] if count else "8A94A3"
+        number, name = tiles.rows[0].cells[index], tiles.rows[1].cells[index]
+        _set_cell(number, f"{count:,}", bold=True, size=24, color=font)
+        _set_cell(name, "Info" if severity == "informational" else severity.capitalize(), bold=True, size=9,
+                  color=font)
+        number.paragraphs[0].paragraph_format.space_before = Pt(6)
+        name.paragraphs[0].paragraph_format.space_after = Pt(6)
+        for cell in (number, name):
+            cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+            cell.width = Cm(17 / len(SEVERITIES))
+            _shade_cell(cell, fill)
+            _cell_border(cell, "FFFFFF", 36)  # white gaps between the tiles
+
+
+def _recommendations(summary: dict[str, Any]) -> list[str]:
+    """Fix-by advice per severity. Severities with the same deadline share one line."""
+    by_severity = summary["by_severity"]
+    phases: list[tuple[list[str], str]] = []
+    for severity in SEVERITIES[:-1]:  # informational has no deadline
+        if phases and phases[-1][1] == FIX_WITHIN[severity]:
+            phases[-1][0].append(severity)
+        else:
+            phases.append(([severity], FIX_WITHIN[severity]))
+    lines = []
+    for severities, when in phases:
+        count = sum(by_severity[s]["checks"] for s in severities)
+        if not count:
+            continue
+        line = f"**Fix the {_plural(count, 'problem')} rated {' or '.join(severities)} within {when}.**"
+        if severities == ["critical"]:
+            line += " They can lead directly to data exposure or account takeover."
+        lines.append(line)
+    info = by_severity["informational"]["checks"]
+    if info:
+        lines.append(f"**Review the {_plural(info, 'informational item')}** when convenient.")
+    lines.append("**Scan the account again after the fixes** to confirm them, and repeat the review regularly, "
+                 "for example every quarter.")
+    return lines
+
+
+def _executive_summary(doc: Any, db: Database, scan: dict[str, Any], summary: dict[str, Any],
+                       issues: list[dict[str, Any]], client: ClientDetails, ids: dict[str, str]) -> None:
+    doc.add_heading("1. Executive summary", level=1)
+    doc.add_paragraph(
+        f"On {_day(scan.get('finished_at') or scan['created_at'])}, we reviewed the security settings of "
+        f"{_owner_text(scan, client)} in {_regions_text(scan['regions'])}. We ran "
+        f"{_plural(scan['checks_done'], 'automated check')}. The review only read settings, so nothing in the "
+        "account was changed."
+    )
+    highest = summary["highest_severity"]
+    by_severity = summary["by_severity"]
+    severe = by_severity["critical"]["checks"] + by_severity["high"]["checks"]
+    paragraph = doc.add_paragraph()
+    paragraph.add_run("Overall risk: ").bold = True
+    level = paragraph.add_run(highest.upper() if highest else "NO PROBLEMS FOUND")
+    level.bold = True
+    level.font.color.rgb = RGBColor.from_string(SEVERITY_FILL.get(highest or "", "157F3B"))
+    if summary["failed_checks"]:
+        text = (f". We found {_plural(summary['failed_checks'], 'security problem')} affecting "
+                f"{_plural(db.failed_resource_count(scan['id']), 'resource')}.")
+        if severe:
+            text += f" {_plural(severe, 'of them is', 'of them are')} critical or high severity. Fix those first."
+        paragraph.add_run(text)
+    else:
+        paragraph.add_run(". We found no security problems in the settings we could read.")
+    if summary["pass_rate"] is not None:
+        checked = summary["passed"] + summary["failed"]
+        _note(doc, f"Of the {checked:,} resource settings we checked, {summary['passed']:,} "
+                   f"({summary['pass_rate']:.1f}%) were configured correctly.", size=10)
+
+    doc.add_paragraph().paragraph_format.space_after = Pt(0)
+    _severity_tiles(doc, summary)
+    _note(doc, "Number of problems found, by severity.")
+
+    if issues:
+        doc.add_heading("Most important problems", level=2)
+        for index, issue in enumerate(_by_severity(issues)[:5], start=1):
+            paragraph = doc.add_paragraph()
+            paragraph.paragraph_format.left_indent = Cm(0.8)
+            paragraph.paragraph_format.first_line_indent = Cm(-0.6)
+            paragraph.paragraph_format.space_after = Pt(0)
+            paragraph.paragraph_format.keep_with_next = True
+            paragraph.add_run(f"{index}.\t")
+            tag = paragraph.add_run(f"[{issue['severity'].upper()}] ")
+            tag.bold = True
+            tag.font.color.rgb = RGBColor.from_string(SEVERITY_FILL[issue["severity"]])
+            paragraph.add_run(clean(issue["issue_title"])).bold = True
+            extra = paragraph.add_run(f"  ({ids[issue['check_id']]}, {_plural(issue['failed'], 'resource')})")
+            extra.font.color.rgb = TEXT_GREY
+            check = db.get_check(scan["id"], issue["check_id"])
+            reason = _first_sentence(check["risk"] if check else "")
+            if reason:
+                line = doc.add_paragraph()
+                line.paragraph_format.left_indent = Cm(0.8)
+                line.paragraph_format.space_after = Pt(5)
+                run = line.add_run(reason)
+                run.font.size = Pt(9.5)
+                run.font.color.rgb = TEXT_GREY
+
+    doc.add_heading("What we recommend", level=2)
+    for line in _recommendations(summary):
+        _inline(doc.add_paragraph(style="List Bullet"), line)
+    _page_break(doc)
+
+
+def _scope(doc: Any, db: Database, scan: dict[str, Any], summary: dict[str, Any], problem_counts: dict[str, int],
+           client: ClientDetails) -> None:
+    doc.add_heading("2. Scope and approach", level=1)
+    day = _day(scan.get("finished_at") or scan["created_at"])
+    pairs: list[tuple[str, Any]] = [("Client", clean(client.name))] if client.name else []
+    pairs += [
+        ("AWS account", scan["account_id"]),
+        ("Regions", _regions_text(scan["regions"]).capitalize()),
+        ("Assessment date", day),
+        ("Checks run", f"{scan['checks_done']:,}"),
+        ("Access used", "Read-only"),
+    ]
+    _kv_table(doc, pairs)
+
+    doc.add_heading("Approach", level=2)
+    for line in (
+        "We used read-only access, so the review could not change anything in the account.",
+        "Automated checks compared the account's settings with AWS security best practices. The checks come from "
+        "Prowler, an open-source cloud security tool, and map to frameworks such as the CIS AWS Foundations "
+        "Benchmark, PCI DSS, ISO 27001 and the AWS Foundational Security Best Practices.",
+        "Each problem found has a severity from Critical to Low. Appendix A explains what each level means.",
+    ):
+        doc.add_paragraph(line, style="List Bullet")
+
+    doc.add_heading("Limitations", level=2)
+    lines = [
+        f"This is a point-in-time review of the settings on {day}. Changes made after that are not covered.",
+        "The checks look at AWS settings only. They don't test applications, try to break in, or review people "
+        "and processes.",
+        "A passed check means no problem was found in what the review could read. It doesn't guarantee that the "
+        "account is secure.",
+    ]
+    if scan["status"] != "completed":
+        lines.append("The review did not finish, so the results only cover the checks that ran.")
+    if problem_counts["expired"]:
+        lines.append("The temporary access expired during the review, so some checks did not run.")
+    if problem_counts["permission"]:
+        lines.append(f"AWS refused {_plural(problem_counts['permission'], 'read request')} because the review's "
+                     "access was limited, so some areas were not fully reviewed.")
+    manual = len(db.checks_by_status(scan["id"], "manual"))
+    if manual:
+        lines.append(f"{_plural(manual, 'check needs', 'checks need')} a manual review by someone who knows the "
+                     "account (Appendix B).")
+    if summary["muted"]:
+        lines.append(f"{_plural(summary['muted'], 'result')} for resources managed by AWS Control Tower "
+                     f"{'was' if summary['muted'] == 1 else 'were'} left out, because those resources shouldn't "
+                     "be changed by hand.")
+    for line in lines:
+        doc.add_paragraph(line, style="List Bullet")
+    # The remediation plan follows on the same page: both are short.
+
+
+def _findings_at_a_glance(doc: Any, issues: list[dict[str, Any]], ids: dict[str, str]) -> None:
+    doc.add_heading("4. Findings at a glance", level=1)
+    if not issues:
+        doc.add_paragraph("No problems found.")
+        _page_break(doc)
+        return
+    doc.add_paragraph("Every problem found, most severe first. Section 5 describes each one under the same ID.")
+    ordered = _by_severity(issues)
+    table = _table(
+        doc,
+        ["ID", "Finding", "Severity", "Resources", "Fix within"],
+        [[ids[i["check_id"]], i["issue_title"], "", f"{i['failed']:,}", FIX_WITHIN.get(i["severity"], "—")]
+         for i in ordered],
+        [1.6, 8.9, 2.2, 2.0, 2.3],
+    )
+    for row, issue in zip(table.rows[1:], ordered):
+        _severity_cell(row.cells[2], issue["severity"])
+    _keep_rows_whole(table)
+    _page_break(doc)
+
+
+def _remediation_plan(doc: Any, issues: list[dict[str, Any]], ids: dict[str, str]) -> None:
+    doc.add_heading("3. Remediation plan", level=1)
+    if not issues:
+        doc.add_paragraph("Nothing to fix. Repeat the review regularly, for example every quarter.")
+        _page_break(doc)
+        return
+    doc.add_paragraph("We suggest fixing the problems in this order. The time frames are our recommendation; "
+                      "adjust them to your own risk policy if needed.")
+    rows, severities = [], []
+    for severity in SEVERITIES:
+        group = [issue for issue in issues if issue["severity"] == severity]
+        if not group:
+            continue
+        first, last = ids[group[0]["check_id"]], ids[group[-1]["check_id"]]
+        rows.append([len(rows) + 1, "", f"{len(group):,}  ({first if first == last else f'{first} to {last}'})",
+                     f"{sum(issue['failed'] for issue in group):,}", FIX_WITHIN.get(severity, "—")])
+        severities.append(severity)
+    table = _table(doc, ["Priority", "Severity", "Findings", "Resources", "Fix within"], rows,
+                   [2.0, 3.0, 6.2, 2.6, 3.2])
+    for row, severity in zip(table.rows[1:], severities):
+        _severity_cell(row.cells[1], severity)
+    doc.add_paragraph()
+    for line in (
+        "Section 4 lists every finding. Section 5 explains what is wrong, why it matters and how to fix it.",
+        "After each step, scan the account again to confirm the fixes.",
+    ):
+        doc.add_paragraph(line, style="List Bullet")
+    _page_break(doc)
+
+
+def _client_appendices(doc: Any, db: Database, scan: dict[str, Any], client: ClientDetails) -> None:
+    _page_break(doc)
+    doc.add_heading("Appendix A. Severity levels", level=1)
+    table = _table(doc, ["Severity", "What it means", "Fix within"],
+                   [["", SEVERITY_MEANING[s], FIX_WITHIN[s]] for s in SEVERITIES], [3.0, 10.8, 3.2])
+    for row, severity in zip(table.rows[1:], SEVERITIES):
+        _severity_cell(row.cells[0], severity)
+
+    doc.add_heading("Appendix B. Checks that need manual review", level=1)
+    manual = db.checks_by_status(scan["id"], "manual")
+    if manual:
+        doc.add_paragraph("The automated checks can't decide these. Someone who knows the account should review them.")
+        _table(doc, ["Service", "Check"], [[c["service"], c["title"]] for c in manual[:MAX_MANUAL_CHECKS]], [3.5, 13.5])
+    else:
+        doc.add_paragraph("None.")
+
+    doc.add_heading("Appendix C. About this report", level=1)
+    lines = []
+    if client.prepared_by:
+        lines.append(f"{clean(client.prepared_by)} prepared this report for {_client_label(scan, client)}.")
+    lines += [
+        f"The report describes the AWS settings as they were on {_day(scan.get('finished_at') or scan['created_at'])}. "
+        "It is not a guarantee that the account is secure, and it does not replace a full security audit or a "
+        "penetration test.",
+        "The review used read-only access keys. They were kept in memory only and are not in this report.",
+        f"The checks come from Prowler {scan.get('prowler_version') or ''}, an open-source cloud security tool "
+        "(Apache License 2.0).",
+        "This report is confidential. Share it only with people who need it.",
+    ]
+    for line in lines:
+        doc.add_paragraph(clean(line), style="List Bullet")
+
+
+def build_report(db: Database, scan_id: int, include_steps: bool = True,
+                 client: ClientDetails | None = None) -> bytes:
     """Build the Word report.
 
     include_steps: when True, each finding also shows the AWS console steps and
     the AWS CLI command. When False, those two blocks are left out and the
     report keeps only the summary, impact and remediation text.
+
+    client: when given, build the client version instead (see the module
+    docstring). Every field of ClientDetails is optional.
     """
     scan = db.get_scan(scan_id)
     if scan is None:
         raise ValueError(f"Scan {scan_id} doesn't exist.")
     summary = db.summary(scan_id)
     issues = db.issues(scan_id)
-    doc = _new_document(scan)
-    _cover(doc, scan, summary, db.problem_counts(scan_id))
-    _summary(doc, scan, summary, issues, db.failed_by_service(scan_id))
-    _findings(doc, db, scan_id, issues, include_steps)
-    _appendices(doc, db, scan, summary)
+    problem_counts = db.problem_counts(scan_id)
+    doc = _new_document(scan, client)
+    if client is None:
+        _cover(doc, scan, summary, problem_counts)
+        _summary(doc, scan, summary, issues, db.failed_by_service(scan_id))
+        _findings(doc, db, scan_id, issues, include_steps)
+        _appendices(doc, db, scan, summary)
+    else:
+        ids = _finding_ids(issues)
+        _client_cover(doc, scan, summary, problem_counts, client)
+        _executive_summary(doc, db, scan, summary, issues, client, ids)
+        _scope(doc, db, scan, summary, problem_counts, client)
+        _remediation_plan(doc, issues, ids)
+        _findings_at_a_glance(doc, issues, ids)
+        _findings(doc, db, scan_id, issues, include_steps, client=True)
+        _client_appendices(doc, db, scan, client)
     buffer = io.BytesIO()
     doc.save(buffer)
     return buffer.getvalue()
