@@ -358,6 +358,14 @@ class Database:
             "highest_severity": highest,
         }
 
+    def failed_resource_count(self, scan_id: int) -> int:
+        """How many different resources have at least one failed finding."""
+        with self.connect() as conn:
+            return conn.execute(
+                f"SELECT COUNT(DISTINCT f.resource_uid) FROM findings f WHERE f.scan_id = ? AND {_FAILED}",
+                (scan_id,),
+            ).fetchone()[0]
+
     def failed_by_service(self, scan_id: int, limit: int | None = None) -> list[dict[str, Any]]:
         sums = ", ".join(
             f"SUM(CASE WHEN f.severity = '{sev}' THEN 1 ELSE 0 END) AS {sev}" for sev in SEVERITIES

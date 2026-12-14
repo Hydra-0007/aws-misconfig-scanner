@@ -91,6 +91,11 @@ def regions_label(regions: list[str]) -> str:
     return ", ".join(regions) if regions else "All enabled regions"
 
 
+def one_line(value: str, limit: int = 100) -> str:
+    """Typed text for the client report: one line, no extra spaces, at most `limit` characters."""
+    return " ".join(value.split())[:limit].strip()
+
+
 def url_with(request: Request, **changes: Any) -> str:
     """Current URL with some query parameters changed (None removes one)."""
     params = dict(request.query_params)
@@ -399,13 +404,19 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
         return render(request, "report_options.html", nav="history", scan=scan, summary=db.summary(scan_id))
 
     @app.get("/scans/{scan_id}/report.docx")
-    def report_docx(scan_id: int, steps: str = "yes"):
+    def report_docx(scan_id: int, steps: str = "yes", audience: str = "", client_name: str = "",
+                    prepared_by: str = "", reference: str = ""):
         scan = finished_scan(scan_id)
         include_steps = steps != "no"
-        content = report.build_report(db, scan_id, include_steps=include_steps)
+        client = None
+        if audience == "client":  # the "Download for client" button
+            client = report.ClientDetails(
+                name=one_line(client_name), prepared_by=one_line(prepared_by), reference=one_line(reference),
+            )
+        content = report.build_report(db, scan_id, include_steps=include_steps, client=client)
         return Response(
             content, media_type=DOCX_MEDIA_TYPE,
-            headers={"Content-Disposition": f'attachment; filename="{report.filename(scan)}"'},
+            headers={"Content-Disposition": f'attachment; filename="{report.filename(scan, client)}"'},
         )
 
     @app.get("/scans/{scan_id}/export.csv")

@@ -147,6 +147,9 @@ input:focus, select:focus { outline: 2px solid #9bb8f5; border-color: var(--prim
                margin-top: .6rem; padding: .75rem; border: 1px solid var(--border); border-radius: 6px; background: #fafbfc; }
 .region-grid label { font-weight: 400; display: flex; gap: .4rem; align-items: center; font-size: .9rem; margin: 0; }
 .form-narrow { max-width: 720px; }
+.client-fields { display: grid; grid-template-columns: 9.5rem 1fr; gap: .5rem .75rem; align-items: center;
+                 margin-top: .6rem; }
+.field .client-fields label { font-weight: 400; margin: 0; }
 .alert { border-radius: var(--radius); padding: .8rem 1rem; margin-bottom: 1rem; border: 1px solid; }
 .alert.error { background: #fdf0ef; border-color: #f1c0ba; color: #7a1a12; }
 .alert.warning { background: #fff7e6; border-color: #f3d08a; color: #5c3c00; }

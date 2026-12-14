@@ -18,8 +18,21 @@
         <label><input type="radio" name="steps" value="no"> <span><strong>No, leave them out.</strong> A shorter report with only the summary, impact and remediation.</span></label>
       </div>
     </div>
+    <div class="field">
+      <label>Client details <span class="muted small">(optional, used only by <strong>Download for client</strong>)</span></label>
+      <div class="help"><strong>Download for client</strong> makes a version to send to your client: a cover page with these details, an executive summary, a remediation plan and a findings table with IDs (F-01, F-02, …). It leaves out scanner details such as check IDs, the scanning user and the scan's permission errors.</div>
+      <div class="client-fields">
+        <label for="client_name">Client name</label>
+        <input type="text" id="client_name" name="client_name" maxlength="100" placeholder="Acme Pvt Ltd" autocomplete="off">
+        <label for="prepared_by">Prepared by</label>
+        <input type="text" id="prepared_by" name="prepared_by" maxlength="100" placeholder="Your company or name" autocomplete="organization">
+        <label for="reference">Report reference</label>
+        <input type="text" id="reference" name="reference" maxlength="100" placeholder="ACME-AWS-2026-01" autocomplete="off">
+      </div>
+    </div>
     <div class="actions">
       <button type="submit" class="btn btn-primary">Download report</button>
+      <button type="submit" class="btn btn-primary" name="audience" value="client">Download for client</button>
       <a class="btn btn-ghost" href="/scans/{{ scan.id }}">Back to scan</a>
     </div>
     <p class="muted small">The file downloads and you stay on this page, so you can download the other version too.</p>
