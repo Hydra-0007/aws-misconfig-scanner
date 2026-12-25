@@ -48,6 +48,17 @@ def test_demo_scan_end_to_end(make_client):
     assert "http_tokens" in imds and "&#34;optional&#34;" in imds
     assert "aws ec2 describe-instances --instance-ids i-" in imds and "--region us-east-1" in imds
 
+    # Attack paths, all three kinds, from the demo account:
+    privesc = {p["principal_name"] for p in client.db.attack_paths(1, "privesc")}
+    chains = {p["principal_name"] for p in client.db.attack_paths(1, "role_chain")}
+    blast = {p["principal_name"] for p in client.db.attack_paths(1, "blast_radius")}
+    assert "build-bot" in privesc  # can rewrite managed policies -> escalate
+    assert "jump-user" in chains  # jump-user -> ci-runner -> legacy-admin
+    assert "app-server-role" in blast  # EC2 role that can read all S3 and secrets
+    attack_page = client.get("/scans/1/attack-paths").text
+    for text in ("build-bot", "jump-user", "legacy-admin", "app-server-role", "Blast radius"):
+        assert text in attack_page, text
+
     # The secret key must not be anywhere in the stored data, and neither must the demo account's
     # passwords (EC2 user data, IAM console password, RDS master password).
     for path in Path(client.db.path).parent.glob("demo.db*"):

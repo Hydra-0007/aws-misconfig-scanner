@@ -108,7 +108,27 @@ CREATE TABLE IF NOT EXISTS scan_problems (
     message TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_problems_scan ON scan_problems (scan_id, kind);
+CREATE TABLE IF NOT EXISTS attack_paths (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    scan_id INTEGER NOT NULL REFERENCES scans(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    principal_type TEXT NOT NULL,
+    principal_name TEXT NOT NULL,
+    principal_arn TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    methods TEXT NOT NULL DEFAULT '[]',
+    actions TEXT NOT NULL DEFAULT '[]',
+    via TEXT NOT NULL DEFAULT '[]',
+    detail TEXT NOT NULL DEFAULT '',
+    data TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_attack_paths_scan ON attack_paths (scan_id, kind);
 """
+
+ATTACK_PATH_COLUMNS = (
+    "kind", "principal_type", "principal_name", "principal_arn", "severity", "methods", "actions",
+    "via", "detail", "data",
+)
 
 CHECK_COLUMNS = (
     "check_id", "title", "service", "severity", "resource_type", "description", "risk",
@@ -578,6 +598,59 @@ class Database:
         with self.connect() as conn:
             return [dict(r) for r in conn.execute(sql, params)]
 
+    # ---------------------------------------------------------- attack paths
+
+    def save_attack_paths(self, scan_id: int, paths: Iterable[dict[str, Any]]) -> None:
+        rows = [(scan_id, *(p[col] for col in ATTACK_PATH_COLUMNS)) for p in paths]
+        if not rows:
+            return
+        with self.connect() as conn:
+            conn.executemany(
+                f"INSERT INTO attack_paths (scan_id, {', '.join(ATTACK_PATH_COLUMNS)}) "
+                f"VALUES (?, {', '.join('?' for _ in ATTACK_PATH_COLUMNS)})",
+                rows,
+            )
+
+    def attack_paths(self, scan_id: int, kind: str = "privesc") -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM attack_paths WHERE scan_id = ? AND kind = ? "
+                f"ORDER BY {_SEVERITY_RANK.format(col='severity')}, principal_type, principal_name",
+                (scan_id, kind),
+            ).fetchall()
+        paths = []
+        for row in rows:
+            path = dict(row)
+            for key in ("methods", "actions", "via"):
+                path[key] = json.loads(path[key] or "[]")
+            path["data"] = json.loads(path.get("data") or "{}")
+            paths.append(path)
+        return paths
+
+    def attack_path_counts(self, scan_id: int, kind: str = "privesc") -> dict[str, int]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT severity, COUNT(*) AS n FROM attack_paths WHERE scan_id = ? AND kind = ? "
+                "GROUP BY severity",
+                (scan_id, kind),
+            ).fetchall()
+        counts = {sev: 0 for sev in SEVERITIES}
+        for row in rows:
+            if row["severity"] in counts:
+                counts[row["severity"]] = row["n"]
+        counts["total"] = sum(counts[sev] for sev in SEVERITIES)
+        return counts
+
+    def internet_exposed_count(self, scan_id: int) -> int:
+        """Distinct resources with a failed, internet-exposure finding (for blast-radius context)."""
+        with self.connect() as conn:
+            return conn.execute(
+                "SELECT COUNT(DISTINCT f.resource_uid) FROM findings f "
+                "JOIN checks c ON c.scan_id = f.scan_id AND c.check_id = f.check_id "
+                f"WHERE f.scan_id = ? AND {_FAILED} AND c.categories LIKE '%internet-exposed%'",
+                (scan_id,),
+            ).fetchone()[0]
+
     # --------------------------------------------------------------- export
 
     def export_rows(self, scan_id: int) -> Iterator[dict[str, Any]]:
@@ -600,6 +673,9 @@ def _upgrade(conn: sqlite3.Connection) -> None:
     columns = {row[1] for row in conn.execute("PRAGMA table_info(findings)")}
     if "evidence_hash" not in columns:
         conn.execute("ALTER TABLE findings ADD COLUMN evidence_hash TEXT")
+    attack_columns = {row[1] for row in conn.execute("PRAGMA table_info(attack_paths)")}
+    if attack_columns and "data" not in attack_columns:
+        conn.execute("ALTER TABLE attack_paths ADD COLUMN data TEXT NOT NULL DEFAULT '{}'")
 
 
 def _restrict(path: Path, mode: int) -> None:

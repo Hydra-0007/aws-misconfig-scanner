@@ -790,6 +790,96 @@ def _appendices(doc: Any, db: Database, scan: dict[str, Any], summary: dict[str,
         doc.add_paragraph(clean(line), style="List Bullet")
 
 
+# ------------------------------------------------------- attack paths (internal only)
+
+
+def _principal_cell(path: dict[str, Any]) -> str:
+    name, arn = path["principal_name"], path["principal_arn"]
+    return f"{name}\n{arn}" if arn and arn != name else (name or arn)
+
+
+def _privesc_how(path: dict[str, Any]) -> str:
+    parts = []
+    if path.get("detail"):
+        parts.append(path["detail"])
+    if path.get("methods"):
+        parts.append("Techniques: " + ", ".join(path["methods"][:12]))
+    if path.get("actions"):
+        parts.append("Enabling actions: " + ", ".join(path["actions"][:12]))
+    return "\n".join(parts)
+
+
+def _chain_path(chain: dict[str, Any]) -> str:
+    hops = chain["data"].get("hops", [])
+    path = chain["principal_name"] + "".join(f"  \u2192  {hop['name']}" for hop in hops)
+    reasons = [f"{hop['name']}: {hop['trust']}" for hop in hops]
+    return "\n".join([path, *reasons])
+
+
+def _attack_paths(doc: Any, db: Database, scan_id: int) -> None:
+    """Section 3 of the internal report. Deliberately left out of the client report."""
+    privesc = db.attack_paths(scan_id, "privesc")
+    chains = db.attack_paths(scan_id, "role_chain")
+    blast = db.attack_paths(scan_id, "blast_radius")
+
+    doc.add_heading("3. Attack paths", level=1)
+    doc.add_paragraph(
+        "This section analyses IAM to show where an attacker could gain more access than they start with. "
+        "The paths come from read-only data; nothing in the account was changed or actually exploited."
+    )
+    _note(doc, "These are possible paths, not confirmed exploits. IAM conditions, permissions boundaries, SCPs "
+               "and (for most actions) resource limits are not evaluated, so confirm each one before acting.")
+
+    if not (privesc or chains or blast):
+        doc.add_paragraph("No attack paths were found in what the scanner could read. "
+                          "This does not prove that none exist.")
+        return
+
+    if privesc:
+        doc.add_heading("Privilege escalation", level=2)
+        doc.add_paragraph("Users or roles that could raise their own privileges.")
+        table = _table(
+            doc, ["Severity", "Principal", "How it could escalate", "Permissions from"],
+            [["", _principal_cell(p), _privesc_how(p), "\n".join(p["via"][:6])] for p in privesc],
+            [2.4, 4.6, 6.7, 3.3],
+        )
+        for row, path in zip(table.rows[1:], privesc):
+            _severity_cell(row.cells[0], path["severity"])
+        _keep_rows_whole(table)
+
+    if chains:
+        doc.add_heading("Role assumption chains", level=2)
+        doc.add_paragraph("A limited principal that can reach a privileged role by assuming one or more roles "
+                          "(sts:AssumeRole plus the role's trust policy).")
+        table = _table(
+            doc, ["Severity", "Starts from", "Path to a privileged role"],
+            [["", _principal_cell(chain), _chain_path(chain)] for chain in chains],
+            [2.4, 4.6, 10.0],
+        )
+        for row, chain in zip(table.rows[1:], chains):
+            _severity_cell(row.cells[0], chain["severity"])
+        _keep_rows_whole(table)
+
+    if blast:
+        doc.add_heading("Blast radius (compute roles)", level=2)
+        exposed = db.internet_exposed_count(scan_id)
+        text = ("Roles used by compute (EC2, Lambda and similar) that hold dangerous permissions. If a workload "
+                "using one is compromised, the attacker gains these permissions.")
+        if exposed:
+            text += (f" This account also has {_plural(exposed, 'internet-exposed resource')} among the failed "
+                     "findings, which raises the chance of such a compromise.")
+        doc.add_paragraph(text)
+        table = _table(
+            doc, ["Severity", "Role", "Used by", "What a compromise grants"],
+            [["", _principal_cell(role), "\n".join(role["data"].get("used_by", [])),
+              "\n".join(role["data"].get("capabilities", []))] for role in blast],
+            [2.0, 4.5, 4.5, 6.0],
+        )
+        for row, role in zip(table.rows[1:], blast):
+            _severity_cell(row.cells[0], role["severity"])
+        _keep_rows_whole(table)
+
+
 # ------------------------------------------------------- client report
 
 
@@ -1160,6 +1250,7 @@ def build_report(db: Database, scan_id: int, include_steps: bool = True,
         _cover(doc, scan, summary, problem_counts)
         _summary(doc, scan, summary, issues, db.failed_by_service(scan_id))
         _findings(doc, db, scan_id, issues, include_steps)
+        _attack_paths(doc, db, scan_id)  # internal report only; never in the client version
         _appendices(doc, db, scan, summary)
     else:
         ids = _finding_ids(issues)

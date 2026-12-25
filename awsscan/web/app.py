@@ -178,9 +178,17 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
             row["evidence"] = None if digest is None else evidence.view(row, saved.get(digest), scan)
         return bool(rows) and all(row.get("evidence_hash") is None for row in rows)
 
+    def attack_path_summary(scan_id: int) -> dict[str, Any]:
+        kinds = {kind: db.attack_path_counts(scan_id, kind)
+                 for kind in ("privesc", "role_chain", "blast_radius")}
+        return {**kinds, "total": sum(kind["total"] for kind in kinds.values())}
+
     def scan_context(scan: dict[str, Any]) -> dict[str, Any]:
         summary = db.summary(scan["id"])
-        context: dict[str, Any] = {"scan": scan, "summary": summary, "problem_counts": db.problem_counts(scan["id"])}
+        context: dict[str, Any] = {
+            "scan": scan, "summary": summary, "problem_counts": db.problem_counts(scan["id"]),
+            "attack_paths": attack_path_summary(scan["id"]),
+        }
         if summary["total"]:
             context["top_issues"] = db.issues(scan["id"], limit=10)
             context["service_bars"] = charts.service_bars(db.failed_by_service(scan["id"], limit=12))
@@ -382,6 +390,17 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
             pages=max((total + PAGE_SIZE - 1) // PAGE_SIZE, 1), options=db.filter_options(scan_id),
             filters={"status": status, "severity": severity, "service": service, "region": region, "q": q},
             evidence_missing=add_evidence(scan, rows),
+        )
+
+    @app.get("/scans/{scan_id}/attack-paths", response_class=HTMLResponse)
+    def attack_paths(request: Request, scan_id: int):
+        scan = finished_scan(scan_id)
+        return render(
+            request, "attack_paths.html", nav="history", scan=scan,
+            privesc=db.attack_paths(scan_id, "privesc"),
+            chains=db.attack_paths(scan_id, "role_chain"),
+            blast=db.attack_paths(scan_id, "blast_radius"),
+            counts=attack_path_summary(scan_id), exposed=db.internet_exposed_count(scan_id),
         )
 
     @app.get("/scans/{scan_id}/problems", response_class=HTMLResponse)

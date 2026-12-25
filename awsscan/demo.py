@@ -56,6 +56,26 @@ def _seed_iam() -> None:
     iam.create_user(UserName="ci-deploy")
     iam.create_access_key(UserName="ci-deploy")
     iam.put_user_policy(UserName="ci-deploy", PolicyName="deploy-everything", PolicyDocument=json.dumps(_ALLOW_ALL))
+    # Not an admin, but can rewrite any customer-managed policy and so become one:
+    # a classic privilege-escalation path the attack-path analysis should catch.
+    iam.create_user(UserName="build-bot")
+    iam.create_access_key(UserName="build-bot")
+    iam.put_user_policy(
+        UserName="build-bot",
+        PolicyName="edit-managed-policies",
+        PolicyDocument=json.dumps(
+            {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Action": ["iam:CreatePolicyVersion", "iam:SetDefaultPolicyVersion"],
+                        "Resource": "*",
+                    }
+                ],
+            }
+        ),
+    )
     # Custom policy that grants full admin, attached to a role.
     policy_arn = iam.create_policy(PolicyName="LegacyFullAdmin", PolicyDocument=json.dumps(_ALLOW_ALL))["Policy"]["Arn"]
     iam.create_role(
@@ -74,6 +94,85 @@ def _seed_iam() -> None:
         ),
     )
     iam.attach_role_policy(RoleName="legacy-admin", PolicyArn=policy_arn)
+    # Role assumption chain: jump-user can't do much directly, but it can assume ci-runner,
+    # which can assume the admin role. So jump-user -> ci-runner -> legacy-admin reaches admin.
+    iam.create_role(
+        RoleName="ci-runner",
+        AssumeRolePolicyDocument=json.dumps(
+            {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {"AWS": "arn:aws:iam::123456789012:root"},
+                        "Action": "sts:AssumeRole",
+                    }
+                ],
+            }
+        ),
+    )
+    iam.put_role_policy(
+        RoleName="ci-runner",
+        PolicyName="assume-admin",
+        PolicyDocument=json.dumps(
+            {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Action": "sts:AssumeRole",
+                        "Resource": "arn:aws:iam::123456789012:role/legacy-admin",
+                    }
+                ],
+            }
+        ),
+    )
+    iam.create_user(UserName="jump-user")
+    iam.create_access_key(UserName="jump-user")
+    iam.put_user_policy(
+        UserName="jump-user",
+        PolicyName="assume-ci-runner",
+        PolicyDocument=json.dumps(
+            {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Action": "sts:AssumeRole",
+                        "Resource": "arn:aws:iam::123456789012:role/ci-runner",
+                    }
+                ],
+            }
+        ),
+    )
+    # Blast radius: an EC2 instance role that can read every S3 bucket and every secret.
+    # A public instance using it would hand those over if it were compromised.
+    app_access = iam.create_policy(
+        PolicyName="AppServerAccess",
+        PolicyDocument=json.dumps(
+            {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {"Effect": "Allow", "Action": "s3:*", "Resource": "*"},
+                    {"Effect": "Allow", "Action": "secretsmanager:GetSecretValue", "Resource": "*"},
+                ],
+            }
+        ),
+    )["Policy"]["Arn"]
+    iam.create_role(
+        RoleName="app-server-role",
+        AssumeRolePolicyDocument=json.dumps(
+            {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {"Effect": "Allow", "Principal": {"Service": "ec2.amazonaws.com"}, "Action": "sts:AssumeRole"}
+                ],
+            }
+        ),
+    )
+    iam.attach_role_policy(RoleName="app-server-role", PolicyArn=app_access)
+    iam.create_instance_profile(InstanceProfileName="app-server-profile")
+    iam.add_role_to_instance_profile(InstanceProfileName="app-server-profile", RoleName="app-server-role")
     # A well-configured user for comparison: read-only access through a group.
     read_only = {
         "Version": "2012-10-17",
