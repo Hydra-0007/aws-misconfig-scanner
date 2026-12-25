@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Active validation · Scan #{{ scan.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Active validation · scan #{{ scan.id }}</h1>
+    <div class="sub">Penetration-testing mode · account {{ scan.account_id }}</div>
+  </div>
+  <div class="actions"><a class="btn btn-ghost" href="/scans/{{ scan.id }}/attack-paths">Back to attack paths</a></div>
+</div>
+<div class="form-narrow">
+  {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+
+  <div class="alert warning" role="alert">
+    <strong>This actively touches your account.</strong> Unlike the scan (read-only), validation sends real
+    requests to prove the exposures the scan found. Only run it on an account you own or are authorised to test.
+    AWS forbids denial-of-service and flooding; this tool does none of that.
+  </div>
+
+  <div class="card">
+    <h2>What it will do (all non-destructive)</h2>
+    <ul>
+      <li><strong>Public S3 ({{ plan.s3 }}):</strong> try to list each flagged bucket <em>without credentials</em>. Object contents are never downloaded.</li>
+      <li><strong>Open ports:</strong> a single TCP connect to ports the scan found open to the internet on public EC2 and RDS. No login, no data sent.</li>
+      <li><strong>Role assumption ({{ plan.chains }}):</strong> confirm the keys below can <code>sts:AssumeRole</code> into a chain's first role. The temporary credentials are issued and immediately discarded.</li>
+      <li><strong>Privilege escalation ({{ plan.privesc }}):</strong> confirm each path with the AWS policy simulator (<code>iam:SimulatePrincipalPolicy</code>), which only evaluates policy and performs nothing.</li>
+    </ul>
+    <p class="muted small"><strong>It will never</strong> write, delete or change any resource, create users or keys, read object or database contents, log in, or flood anything. Destructive exploitation is out of scope by design.</p>
+  </div>
+
+  <form class="card" method="post" action="/scans/{{ scan.id }}/validate" autocomplete="off" data-busy-text="Validating… this can take up to a minute">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p class="muted">The scan did not keep your keys. Enter read-only keys for account <strong>{{ scan.account_id }}</strong> again to run the checks. They are used once and never stored.</p>
+    <div class="field">
+      <label for="access_key_id">Access key ID</label>
+      <input type="text" id="access_key_id" name="access_key_id" required maxlength="128" placeholder="AKIA…"
+             spellcheck="false" autocapitalize="off" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
+    </div>
+    <div class="field">
+      <label for="secret_access_key">Secret access key</label>
+      <div class="secret-input">
+        <input type="password" id="secret_access_key" name="secret_access_key" required maxlength="128"
+               spellcheck="false" autocapitalize="off" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
+        <button type="button" class="btn btn-ghost" data-toggle-secret="secret_access_key" aria-pressed="false">Show</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="session_token">Session token <span class="muted">(only for temporary keys that start with ASIA)</span></label>
+      <div class="secret-input">
+        <input type="password" id="session_token" name="session_token" maxlength="8192"
+               spellcheck="false" autocapitalize="off" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore>
+        <button type="button" class="btn btn-ghost" data-toggle-secret="session_token" aria-pressed="false">Show</button>
+      </div>
+    </div>
+    <div class="field check-row">
+      <label><input type="checkbox" name="authorized" value="yes" required> I own this AWS account or have written authorisation to actively test it.</label>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary" {{ 'disabled' if active_scan else '' }}>Run active validation</button>
+      <a class="btn btn-ghost" href="/scans/{{ scan.id }}/attack-paths">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

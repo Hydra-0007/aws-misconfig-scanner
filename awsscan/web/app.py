@@ -20,7 +20,7 @@ from prowler.config.config import prowler_version
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from awsscan import __version__, evidence, exports, report, textfmt
+from awsscan import __version__, evidence, exports, report, textfmt, validate
 from awsscan.credentials import CredentialError, PendingScans, parse_keys, verify_keys
 from awsscan.db import ACTIVE_STATUSES, SEVERITIES, STATUS_FILTERS, Database
 from awsscan.demo import DEMO_ACCESS_KEY_ID, DEMO_SECRET_ACCESS_KEY
@@ -187,8 +187,10 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
         summary = db.summary(scan["id"])
         context: dict[str, Any] = {
             "scan": scan, "summary": summary, "problem_counts": db.problem_counts(scan["id"]),
-            "attack_paths": attack_path_summary(scan["id"]),
         }
+        if scan["pt_mode"]:  # attack paths and validation only exist in penetration-testing mode
+            context["attack_paths"] = attack_path_summary(scan["id"])
+            context["validation"] = db.validation_summary(scan["id"])
         if summary["total"]:
             context["top_issues"] = db.issues(scan["id"], limit=10)
             context["service_bars"] = charts.service_bars(db.failed_by_service(scan["id"], limit=12))
@@ -203,7 +205,8 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
 
     def new_scan_page(request: Request, form: dict[str, Any] | None = None, error: str | None = None,
                       status_code: int = 200) -> HTMLResponse:
-        defaults = {"access_key_id": DEMO_ACCESS_KEY_ID if settings.demo else "", "region_mode": "all", "regions": []}
+        defaults = {"access_key_id": DEMO_ACCESS_KEY_ID if settings.demo else "", "region_mode": "all",
+                    "regions": [], "pt_mode": settings.demo}
         return render(
             request, "scan_new.html", status_code=status_code, nav="new", error=error,
             form={**defaults, **(form or {})}, regions=aws_regions(),
@@ -217,7 +220,7 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
             request, "scan_confirm.html", status_code=status_code, nav="new", error=error, token=token,
             identity=item.identity, masked_key=item.keys.masked_id, temporary=item.keys.is_temporary,
             chosen_regions=item.regions, check_count=None if settings.demo else aws_check_count(),
-            demo_services=DEMO_SERVICES, pending_minutes=PENDING_MINUTES,
+            demo_services=DEMO_SERVICES, pending_minutes=PENDING_MINUTES, pt_mode=item.pt_mode,
         )
 
     def resolve_regions(mode: str, regions: list[str]) -> list[str]:
@@ -256,9 +259,13 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
         session_token: str = Form(""),
         region_mode: str = Form("all"),
         regions: list[str] = Form([]),
+        pt_mode: str = Form(""),
     ):
+        # Demo always showcases PT mode; otherwise it's opt-in from the checkbox.
+        want_pt = settings.demo or pt_mode == "on"
         # Never send the secret or token back to the browser, not even on errors.
-        form = {"access_key_id": access_key_id.strip()[:128], "region_mode": region_mode, "regions": regions}
+        form = {"access_key_id": access_key_id.strip()[:128], "region_mode": region_mode, "regions": regions,
+                "pt_mode": want_pt}
         try:
             if db.active_scan():
                 raise FormError("A scan is already running. Wait for it to finish or cancel it first.")
@@ -267,7 +274,7 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
             identity = verify_keys(keys)
         except (FormError, CredentialError) as error:
             return new_scan_page(request, form=form, error=str(error), status_code=400)
-        token = pending.add(keys, identity, chosen)
+        token = pending.add(keys, identity, chosen, want_pt)
         return confirm_page(request, token, pending.get(token))
 
     @app.post("/scans/start", dependencies=[Depends(require_csrf)])
@@ -290,7 +297,8 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
             return message(request, "This confirmation has expired", "Enter the keys again.", status_code=410,
                            link=("/scans/new", "Enter keys again"))
         try:
-            scan_id = manager.start(keys=item.keys, identity=item.identity, regions=item.regions, demo=settings.demo)
+            scan_id = manager.start(keys=item.keys, identity=item.identity, regions=item.regions,
+                                    demo=settings.demo, pt_mode=item.pt_mode)
         except ScanAlreadyRunning:
             return message(request, "A scan is already running", "Wait for it to finish or cancel it first.",
                            status_code=409, link=("/scans", "Go to scan history"))
@@ -401,7 +409,51 @@ def create_app(settings: Settings, scan_manager: ScanManager | None = None) -> F
             chains=db.attack_paths(scan_id, "role_chain"),
             blast=db.attack_paths(scan_id, "blast_radius"),
             counts=attack_path_summary(scan_id), exposed=db.internet_exposed_count(scan_id),
+            validations=db.validations(scan_id), validation=db.validation_summary(scan_id),
+            can_validate=scan["pt_mode"] and not settings.demo,
         )
+
+    def validate_render(request: Request, scan: dict[str, Any], error: str | None = None,
+                        status_code: int = 200) -> HTMLResponse:
+        return render(request, "validate.html", status_code=status_code, nav="history", scan=scan,
+                      plan=validate.describe_plan(db, scan["id"]), error=error)
+
+    @app.get("/scans/{scan_id}/validate", response_class=HTMLResponse)
+    def validate_page(request: Request, scan_id: int):
+        scan = finished_scan(scan_id)
+        if not scan["pt_mode"]:
+            return message(request, "Not available",
+                           "This scan was not run in penetration-testing mode, so there is nothing to validate.",
+                           status_code=400, link=(f"/scans/{scan_id}", "Back to the scan"))
+        if settings.demo:
+            return message(request, "Not available in demo mode",
+                           "Active validation needs a real AWS account and network access, so it is turned off "
+                           "in demo mode. The attack-path analysis above still works.",
+                           status_code=400, link=(f"/scans/{scan_id}/attack-paths", "Back to attack paths"))
+        return validate_render(request, scan)
+
+    @app.post("/scans/{scan_id}/validate", dependencies=[Depends(require_csrf)])
+    def validate_run(request: Request, scan_id: int, access_key_id: str = Form(""),
+                     secret_access_key: str = Form(""), session_token: str = Form(""),
+                     authorized: str = Form("")):
+        scan = finished_scan(scan_id)
+        if not scan["pt_mode"] or settings.demo:
+            raise HTTPException(status_code=400, detail="Active validation isn't available for this scan.")
+        if db.active_scan():
+            return validate_render(request, scan, "A scan is running. Wait for it to finish first.", 409)
+        if authorized != "yes":
+            return validate_render(request, scan,
+                                   "Tick the box to confirm you are authorised to actively test this account.", 400)
+        try:
+            keys = parse_keys(access_key_id, secret_access_key, session_token)
+            identity = verify_keys(keys)
+        except (FormError, CredentialError) as error:
+            return validate_render(request, scan, str(error), 400)
+        if identity.account_id != scan["account_id"]:
+            return validate_render(request, scan, f"These keys belong to account {identity.account_id}, but this "
+                                   f"scan is for account {scan['account_id']}. Use keys for the scanned account.", 400)
+        db.replace_validations(scan_id, validate.run(db, scan_id, keys))
+        return RedirectResponse(f"/scans/{scan_id}/attack-paths", status_code=303)
 
     @app.get("/scans/{scan_id}/problems", response_class=HTMLResponse)
     def problems(request: Request, scan_id: int):

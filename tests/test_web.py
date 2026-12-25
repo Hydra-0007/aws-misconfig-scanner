@@ -165,7 +165,7 @@ def test_pages_render_and_escape_aws_data(make_client):
 def test_attack_paths_page_and_card(make_client):
     client = make_client()
     check = make_check("s3_bucket_public_access", "S3 bucket is not public", "s3", "critical")
-    scan_id = seed_scan(client.db, [check], [make_finding(check, "bucket-a")])
+    scan_id = seed_scan(client.db, [check], [make_finding(check, "bucket-a")], pt_mode=True)
     evil = '<img src=x onerror="alert(1)">'
     client.db.save_attack_paths(scan_id, [
         PrivEscPath("user", evil, "arn:aws:iam::123456789012:user/build-bot", "critical",
@@ -198,6 +198,61 @@ def test_attack_paths_page_and_card(make_client):
     # A still-running scan has no finished results, so the page refuses until it finishes.
     running = seed_scan(client.db, [check], [make_finding(check, "bucket-c")], status="running")
     assert client.get(f"/scans/{running}/attack-paths").status_code == 409
+
+
+def test_normal_scan_hides_attack_paths_and_blocks_validation(make_client):
+    client = make_client()
+    check = make_check("s3_bucket_public_access", "S3 bucket is not public", "s3", "critical")
+    scan_id = seed_scan(client.db, [check], [make_finding(check, "b")], pt_mode=False)
+    # Even if attack paths exist in the DB, a non-PT scan behaves like the original VA tool.
+    client.db.save_attack_paths(scan_id, [
+        PrivEscPath("user", "x", "arn", "critical", methods=["CreatePolicyVersion"]).to_row()])
+    assert "Attack paths" not in client.get(f"/scans/{scan_id}").text
+    assert client.get(f"/scans/{scan_id}/validate").status_code == 400
+
+
+def test_pt_mode_checkbox_flows_into_the_scan(make_client, monkeypatch):
+    monkeypatch.setattr(web_app, "verify_keys",
+                        lambda keys: Identity("123456789012", "arn:aws:iam::1:user/a", "A"))
+    client = make_client()
+    token = confirm_token(verify(client, pt_mode="on").text)
+    client.post("/scans/start", data={"csrf_token": csrf_token(client), "token": token})
+    assert client.manager.started[-1]["pt_mode"] is True
+
+
+def test_scans_are_plain_va_by_default(make_client, monkeypatch):
+    monkeypatch.setattr(web_app, "verify_keys",
+                        lambda keys: Identity("123456789012", "arn:aws:iam::1:user/a", "A"))
+    client = make_client()
+    token = confirm_token(verify(client).text)  # no pt_mode field
+    client.post("/scans/start", data={"csrf_token": csrf_token(client), "token": token})
+    assert client.manager.started[-1]["pt_mode"] is False
+
+
+def test_validation_requires_authorization_and_matching_account(make_client, monkeypatch):
+    client = make_client()
+    check = make_check("s3_bucket_public_access", "S3 bucket is not public", "s3", "critical")
+    scan_id = seed_scan(client.db, [check], [make_finding(check, "b")], pt_mode=True)
+    assert client.get(f"/scans/{scan_id}/validate").status_code == 200
+
+    base = {"csrf_token": csrf_token(client), "access_key_id": FAKE_KEY_ID, "secret_access_key": FAKE_SECRET,
+            "session_token": ""}
+    # The authorisation box is mandatory, checked before any AWS call.
+    no_auth = client.post(f"/scans/{scan_id}/validate", data=base)
+    assert no_auth.status_code == 400 and "authorised" in html.unescape(no_auth.text)
+    # Keys must belong to the scanned account.
+    monkeypatch.setattr(web_app, "verify_keys",
+                        lambda keys: Identity("999999999999", "arn:aws:iam::999999999999:user/a", "A"))
+    mismatch = client.post(f"/scans/{scan_id}/validate", data={**base, "authorized": "yes"})
+    assert mismatch.status_code == 400 and "belong to account" in mismatch.text
+
+
+def test_validation_is_disabled_in_demo(make_client):
+    client = make_client(demo=True)
+    check = make_check("s3_bucket_public_access", "S3 bucket is not public", "s3", "critical")
+    scan_id = seed_scan(client.db, [check], [make_finding(check, "b")], pt_mode=True)
+    page = client.get(f"/scans/{scan_id}/validate")
+    assert page.status_code == 400 and "demo" in page.text.lower()
 
 
 def test_check_page_uses_aligned_section_labels(make_client):

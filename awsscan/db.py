@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS scans (
     caller_arn TEXT NOT NULL,
     regions TEXT NOT NULL DEFAULT '[]',
     demo INTEGER NOT NULL DEFAULT 0,
+    pt_mode INTEGER NOT NULL DEFAULT 0,
     prowler_version TEXT,
     error TEXT,
     pid INTEGER
@@ -123,7 +124,20 @@ CREATE TABLE IF NOT EXISTS attack_paths (
     data TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS idx_attack_paths_scan ON attack_paths (scan_id, kind);
+CREATE TABLE IF NOT EXISTS validations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    scan_id INTEGER NOT NULL REFERENCES scans(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    target TEXT NOT NULL,
+    severity TEXT NOT NULL DEFAULT 'high',
+    status TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_validations_scan ON validations (scan_id);
 """
+
+VALIDATION_COLUMNS = ("kind", "target", "severity", "status", "detail")
 
 ATTACK_PATH_COLUMNS = (
     "kind", "principal_type", "principal_name", "principal_arn", "severity", "methods", "actions",
@@ -171,6 +185,7 @@ def _scan_dict(row: sqlite3.Row | None) -> dict[str, Any] | None:
     scan = dict(row)
     scan["regions"] = json.loads(scan.get("regions") or "[]")
     scan["demo"] = bool(scan.get("demo"))
+    scan["pt_mode"] = bool(scan.get("pt_mode"))
     return scan
 
 
@@ -198,12 +213,13 @@ class Database:
 
     # ------------------------------------------------------------------ scans
 
-    def create_scan(self, *, account_id: str, caller_arn: str, regions: list[str], demo: bool) -> int:
+    def create_scan(self, *, account_id: str, caller_arn: str, regions: list[str], demo: bool,
+                    pt_mode: bool = False) -> int:
         with self.connect() as conn:
             cur = conn.execute(
-                "INSERT INTO scans (created_at, status, account_id, caller_arn, regions, demo) "
-                "VALUES (?, 'queued', ?, ?, ?, ?)",
-                (utcnow(), account_id, caller_arn, json.dumps(sorted(regions)), int(demo)),
+                "INSERT INTO scans (created_at, status, account_id, caller_arn, regions, demo, pt_mode) "
+                "VALUES (?, 'queued', ?, ?, ?, ?, ?)",
+                (utcnow(), account_id, caller_arn, json.dumps(sorted(regions)), int(demo), int(pt_mode)),
             )
             return int(cur.lastrowid)
 
@@ -641,6 +657,43 @@ class Database:
         counts["total"] = sum(counts[sev] for sev in SEVERITIES)
         return counts
 
+    def replace_validations(self, scan_id: int, rows: Iterable[dict[str, Any]]) -> None:
+        """Store the results of an active-validation run, replacing any previous run."""
+        rows = list(rows)
+        with self.connect() as conn:
+            conn.execute("DELETE FROM validations WHERE scan_id = ?", (scan_id,))
+            if rows:
+                conn.executemany(
+                    f"INSERT INTO validations (scan_id, {', '.join(VALIDATION_COLUMNS)}, created_at) "
+                    f"VALUES (?, {', '.join('?' for _ in VALIDATION_COLUMNS)}, ?)",
+                    [(scan_id, *(r[c] for c in VALIDATION_COLUMNS), utcnow()) for r in rows],
+                )
+
+    def validations(self, scan_id: int) -> list[dict[str, Any]]:
+        rank = {"status": "CASE status WHEN 'confirmed' THEN 0 WHEN 'denied' THEN 1 "
+                          "WHEN 'safe' THEN 2 WHEN 'unavailable' THEN 3 ELSE 4 END"}
+        with self.connect() as conn:
+            rows = conn.execute(
+                f"SELECT * FROM validations WHERE scan_id = ? ORDER BY {rank['status']}, kind, target",
+                (scan_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def validation_summary(self, scan_id: int) -> dict[str, Any]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT status, COUNT(*) AS n FROM validations WHERE scan_id = ? GROUP BY status", (scan_id,)
+            ).fetchall()
+            last = conn.execute(
+                "SELECT MAX(created_at) FROM validations WHERE scan_id = ?", (scan_id,)
+            ).fetchone()[0]
+        counts = {status: 0 for status in ("confirmed", "denied", "safe", "unavailable", "error")}
+        for row in rows:
+            counts[row["status"]] = row["n"]
+        counts["total"] = sum(counts.values())
+        counts["ran_at"] = last
+        return counts
+
     def internet_exposed_count(self, scan_id: int) -> int:
         """Distinct resources with a failed, internet-exposure finding (for blast-radius context)."""
         with self.connect() as conn:
@@ -676,6 +729,9 @@ def _upgrade(conn: sqlite3.Connection) -> None:
     attack_columns = {row[1] for row in conn.execute("PRAGMA table_info(attack_paths)")}
     if attack_columns and "data" not in attack_columns:
         conn.execute("ALTER TABLE attack_paths ADD COLUMN data TEXT NOT NULL DEFAULT '{}'")
+    scan_columns = {row[1] for row in conn.execute("PRAGMA table_info(scans)")}
+    if "pt_mode" not in scan_columns:
+        conn.execute("ALTER TABLE scans ADD COLUMN pt_mode INTEGER NOT NULL DEFAULT 0")
 
 
 def _restrict(path: Path, mode: int) -> None:

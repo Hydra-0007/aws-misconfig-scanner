@@ -17,6 +17,38 @@
   was changed.
 </div>
 
+{% if can_validate or (validation and validation.total) %}
+<div class="card">
+  <div class="card-head">
+    <h2>Active validation</h2>
+    {% if can_validate %}<a class="btn btn-primary" href="/scans/{{ scan.id }}/validate">{{ 'Re-run active validation' if validation and validation.total else 'Run active validation' }}</a>{% endif %}
+  </div>
+  {% if validation and validation.total %}
+  <p class="muted small">Last run {{ validation.ran_at|dt }} ·
+    {% if validation.confirmed %}<span class="badge fail">{{ validation.confirmed }} confirmed</span>{% endif %}
+    {% if validation.denied %}<span class="badge pass">{{ validation.denied }} blocked</span>{% endif %}
+    {% if validation.safe %}<span class="badge pass">{{ validation.safe }} safe</span>{% endif %}
+    {% if validation.unavailable or validation.error %}<span class="badge muted">{{ validation.unavailable + validation.error }} inconclusive</span>{% endif %}
+  </p>
+  <table class="data">
+    <thead><tr><th>Result</th><th>Check</th><th>Target</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for v in validations %}
+      <tr>
+        <td>{{ m.validation_badge(v.status) }}</td>
+        <td class="small">{{ {'s3_public_read': 'Public S3 read', 'port_open': 'Open port', 'assume_role': 'Role assumption', 'privesc_simulate': 'Privilege escalation'}.get(v.kind, v.kind) }}</td>
+        <td class="mono small">{{ v.target }}</td>
+        <td class="small">{{ v.detail }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Prove the paths below are real with non-destructive checks (anonymous S3 read, a single TCP connect, role assumption and policy simulation). Nothing in your account is changed.</p>
+  {% endif %}
+</div>
+{% endif %}
+
 {% if not (privesc or chains or blast) %}
 <div class="card"><p class="empty">No attack paths were found in what the scanner could read. This doesn't prove none exist.</p></div>
 {% endif %}

@@ -55,9 +55,9 @@ def make_finding(check: dict[str, Any], resource: str, status: str = "FAIL", reg
 
 def seed_scan(db: Database, checks: list[dict[str, Any]], findings: list[dict[str, Any]],
               status: str = "completed", regions: list[str] | None = None,
-              evidence: list[tuple[str, str]] | None = None) -> int:
+              evidence: list[tuple[str, str]] | None = None, pt_mode: bool = False) -> int:
     scan_id = db.create_scan(account_id="123456789012", caller_arn="arn:aws:iam::123456789012:user/auditor",
-                             regions=regions or [], demo=False)
+                             regions=regions or [], demo=False, pt_mode=pt_mode)
     db.mark_running(scan_id, pid=os.getpid(), prowler_version="5.55.0", checks_total=len(checks))
     db.save_progress(scan_id, checks=checks, findings=findings, evidence=evidence or [], progress=50,
                      checks_done=len(checks))

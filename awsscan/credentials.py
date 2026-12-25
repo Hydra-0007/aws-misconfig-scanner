@@ -130,6 +130,7 @@ class PendingScan:
     keys: AwsKeys = field(repr=False)
     identity: Identity
     regions: list[str]
+    pt_mode: bool = False
     created: float = field(default_factory=lambda: time.monotonic())
 
 
@@ -145,11 +146,11 @@ class PendingScans:
         self._items: dict[str, PendingScan] = {}
         self._lock = threading.Lock()
 
-    def add(self, keys: AwsKeys, identity: Identity, regions: list[str]) -> str:
+    def add(self, keys: AwsKeys, identity: Identity, regions: list[str], pt_mode: bool = False) -> str:
         token = secrets.token_urlsafe(32)
         with self._lock:
             self._purge()
-            self._items[token] = PendingScan(keys, identity, regions)
+            self._items[token] = PendingScan(keys, identity, regions, pt_mode)
         return token
 
     def get(self, token: str) -> PendingScan | None:

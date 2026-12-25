@@ -64,6 +64,7 @@ class ScanRequest:
     session_token: str | None = field(repr=False)
     regions: list[str]
     demo: bool = False
+    pt_mode: bool = False
 
 
 def redact(text: str, secrets: list[str]) -> str:
@@ -227,7 +228,8 @@ def run_scan(request: ScanRequest) -> None:
             regions=set(request.regions),
         )
         # Read-only attack-path analysis while the keys are still in hand.
-        attack_rows = collect_attack_paths(request)
+        # Only in penetration-testing mode; a normal scan stays pure VA.
+        attack_rows = collect_attack_paths(request) if request.pt_mode else []
         # Prowler now has its own session; drop our copies of the keys.
         request.secret_access_key = ""
         request.session_token = None
@@ -304,12 +306,14 @@ class ScanManager:
         self._stop_reasons: dict[int, tuple[str, str]] = {}
         self._lock = threading.Lock()
 
-    def start(self, *, keys: AwsKeys, identity: Identity, regions: list[str], demo: bool) -> int:
+    def start(self, *, keys: AwsKeys, identity: Identity, regions: list[str], demo: bool,
+              pt_mode: bool = False) -> int:
         with self._lock:
             if self.db.active_scan():
                 raise ScanAlreadyRunning("A scan is already running.")
             scan_id = self.db.create_scan(
-                account_id=identity.account_id, caller_arn=identity.arn, regions=regions, demo=demo
+                account_id=identity.account_id, caller_arn=identity.arn, regions=regions, demo=demo,
+                pt_mode=pt_mode,
             )
             request = ScanRequest(
                 db_path=str(self.db.path),
@@ -319,6 +323,7 @@ class ScanManager:
                 session_token=keys.session_token,
                 regions=list(regions),
                 demo=demo,
+                pt_mode=pt_mode,
             )
             process = self._context.Process(
                 target=self._target, args=(request,), name=f"awsscan-scan-{scan_id}"

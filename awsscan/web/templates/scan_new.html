@@ -58,6 +58,15 @@
       <div class="help">Scanning every region also finds forgotten resources in regions you don't normally use.</div>
       {% endif %}
     </div>
+    <div class="field">
+      <label>Penetration-testing mode</label>
+      {% if demo %}
+      <p class="muted">Demo scans always run in penetration-testing mode, to show the attack-path analysis.</p>
+      {% else %}
+      <label class="check"><input type="checkbox" name="pt_mode" value="on" {{ 'checked' if form.pt_mode else '' }}> Enable attack-path analysis and active validation (PT)</label>
+      <div class="help">Off by default, so the scan runs as a normal read-only vulnerability assessment. When on, the scanner also maps IAM attack paths, and afterwards you can run non-destructive active validation (prove public S3, open ports, role assumption and privilege escalation). Only turn this on for accounts you own or are authorised to test.</div>
+      {% endif %}
+    </div>
     <div class="actions">
       <button type="submit" class="btn btn-primary" {{ 'disabled' if active_scan else '' }}>Check keys</button>
       <span class="muted small">Next, you'll see which account these keys belong to. Nothing is scanned yet.</span>

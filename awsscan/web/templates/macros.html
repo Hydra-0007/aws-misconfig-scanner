@@ -13,6 +13,12 @@
 <span class="badge {{ status }}">{{ status }}</span>
 {%- endmacro %}
 
+{% macro validation_badge(status) -%}
+{% set cls = {'confirmed': 'fail', 'safe': 'pass', 'denied': 'pass', 'unavailable': 'muted', 'error': 'muted'}.get(status, 'muted') %}
+{% set label = {'confirmed': 'Confirmed', 'safe': 'Safe', 'denied': 'Blocked', 'unavailable': 'N/A', 'error': 'Error'}.get(status, status) %}
+<span class="badge {{ cls }}">{{ label }}</span>
+{%- endmacro %}
+
 {% macro severity_counts(scan) -%}
 <span class="mini">
 {% for sev in severities %}{% set n = scan['failed_' ~ sev] or 0 %}{% if n %}<span class="badge {{ sev }}" title="{{ sev }}">{{ n }}</span>{% endif %}{% endfor %}

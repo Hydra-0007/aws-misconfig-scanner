@@ -25,10 +25,11 @@ class FakeScanManager:
         self.db = db
         self.started: list[dict[str, Any]] = []
 
-    def start(self, *, keys: Any, identity: Any, regions: list[str], demo: bool) -> int:
+    def start(self, *, keys: Any, identity: Any, regions: list[str], demo: bool, pt_mode: bool = False) -> int:
         scan_id = self.db.create_scan(account_id=identity.account_id, caller_arn=identity.arn, regions=regions,
-                                      demo=demo)
-        self.started.append({"keys": keys, "identity": identity, "regions": regions, "scan_id": scan_id})
+                                      demo=demo, pt_mode=pt_mode)
+        self.started.append({"keys": keys, "identity": identity, "regions": regions, "scan_id": scan_id,
+                             "pt_mode": pt_mode})
         return scan_id
 
     def cancel(self, scan_id: int) -> bool:

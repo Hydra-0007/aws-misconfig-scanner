@@ -20,6 +20,10 @@
         {% if demo %}Prowler's checks for {{ demo_services|length }} services, against a simulated account
         {% else %}All {{ check_count|number }} of Prowler's AWS checks{% endif %}
       </td></tr>
+      <tr><th>Mode</th><td>
+        {% if pt_mode %}<strong>Penetration-testing mode</strong> — also maps IAM attack paths, and active validation becomes available after the scan.
+        {% else %}Vulnerability assessment (read-only). No attack-path analysis or active validation.{% endif %}
+      </td></tr>
     </table>
   </div>
 
