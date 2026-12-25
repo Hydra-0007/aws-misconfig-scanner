@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Attack paths · Scan #{{ scan.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Attack paths · scan #{{ scan.id }}</h1>
+    <div class="sub">Read-only IAM analysis · account {{ scan.account_id }}</div>
+  </div>
+  <div class="actions"><a class="btn btn-ghost" href="/scans/{{ scan.id }}">Back to scan</a></div>
+</div>
+
+<div class="alert warning" role="alert">
+  <strong>Read-only analysis.</strong> These are <em>possible</em> attack paths found by reading IAM, not
+  confirmed exploits. IAM conditions, permissions boundaries, SCPs and (for most actions) resource limits are
+  not evaluated, so a path can be a false positive. Confirm each one before acting. Nothing in your account
+  was changed.
+</div>
+
+{% if not (privesc or chains or blast) %}
+<div class="card"><p class="empty">No attack paths were found in what the scanner could read. This doesn't prove none exist.</p></div>
+{% endif %}
+
+{% if privesc %}
+<div class="card">
+  <div class="card-head">
+    <h2>Privilege escalation</h2>
+    <span class="mini">{% if counts.privesc.critical %}<span class="badge critical" title="critical">{{ counts.privesc.critical }}</span>{% endif %}{% if counts.privesc.high %}<span class="badge high" title="high">{{ counts.privesc.high }}</span>{% endif %}</span>
+  </div>
+  <p class="muted small">Users or roles that could raise their own privileges.</p>
+  <table class="data">
+    <thead><tr><th>Severity</th><th>Principal</th><th>How it could escalate</th><th>Permissions from</th></tr></thead>
+    <tbody>
+    {% for p in privesc %}
+      <tr>
+        <td>{{ m.sev_badge(p.severity) }}</td>
+        <td><div><span class="muted small">{{ p.principal_type }}</span> <strong>{{ p.principal_name }}</strong></div><div class="mono muted small">{{ p.principal_arn }}</div></td>
+        <td>
+          {% if p.detail %}<div>{{ p.detail }}</div>{% endif %}
+          {% if p.methods %}<div class="small">Techniques: <span class="mono">{{ p.methods[:10]|join(', ') }}</span>{% if p.methods|length > 10 %} <span class="muted">and {{ p.methods|length - 10 }} more</span>{% endif %}</div>{% endif %}
+          {% if p.actions %}<div class="muted small">Enabling actions: <span class="mono">{{ p.actions[:10]|join(', ') }}</span>{% if p.actions|length > 10 %} …{% endif %}</div>{% endif %}
+        </td>
+        <td>{% for source in p.via[:6] %}<div class="muted small">{{ source }}</div>{% endfor %}{% if p.via|length > 6 %}<div class="muted small">and {{ p.via|length - 6 }} more</div>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if chains %}
+<div class="card">
+  <div class="card-head">
+    <h2>Role assumption chains</h2>
+    <span class="mini">{% if counts.role_chain.critical %}<span class="badge critical" title="critical">{{ counts.role_chain.critical }}</span>{% endif %}{% if counts.role_chain.high %}<span class="badge high" title="high">{{ counts.role_chain.high }}</span>{% endif %}</span>
+  </div>
+  <p class="muted small">A limited principal that can reach a privileged role by assuming one or more roles (<span class="mono">sts:AssumeRole</span> plus the role's trust policy).</p>
+  <table class="data">
+    <thead><tr><th>Severity</th><th>Starts from</th><th>Path to a privileged role</th></tr></thead>
+    <tbody>
+    {% for c in chains %}
+      <tr>
+        <td>{{ m.sev_badge(c.severity) }}</td>
+        <td><div><span class="muted small">{{ c.principal_type }}</span> <strong>{{ c.principal_name }}</strong></div><div class="mono muted small">{{ c.principal_arn }}</div></td>
+        <td>
+          <div class="small"><strong>{{ c.principal_name }}</strong>{% for h in c.data.hops %} <span class="muted">→</span> <strong>{{ h.name }}</strong>{% endfor %}</div>
+          {% for h in c.data.hops %}<div class="muted small"><span class="mono">{{ h.name }}</span>: {{ h.trust }}</div>{% endfor %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if blast %}
+<div class="card">
+  <div class="card-head">
+    <h2>Blast radius (compute roles)</h2>
+    <span class="mini">{% if counts.blast_radius.critical %}<span class="badge critical" title="critical">{{ counts.blast_radius.critical }}</span>{% endif %}{% if counts.blast_radius.high %}<span class="badge high" title="high">{{ counts.blast_radius.high }}</span>{% endif %}</span>
+  </div>
+  <p class="muted small">Roles used by compute (EC2, Lambda, …) that hold dangerous permissions. If a workload using one is compromised, the attacker gains these permissions.{% if exposed %} This account also has <strong>{{ exposed|number }}</strong> internet-exposed {{ 'resource' if exposed == 1 else 'resources' }} among the failed findings, which raises the chance of such a compromise.{% endif %}</p>
+  <table class="data">
+    <thead><tr><th>Severity</th><th>Role</th><th>Used by</th><th>What a compromise grants</th></tr></thead>
+    <tbody>
+    {% for b in blast %}
+      <tr>
+        <td>{{ m.sev_badge(b.severity) }}</td>
+        <td><strong>{{ b.principal_name }}</strong><div class="mono muted small">{{ b.principal_arn }}</div></td>
+        <td>{% for u in b.data.used_by %}<div class="muted small">{{ u }}</div>{% endfor %}</td>
+        <td>{% for cap in b.data.capabilities %}<div class="small">{{ cap }}</div>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if privesc or chains or blast %}
+<div class="card">
+  <p class="muted small"><strong>How to reduce these:</strong> give each principal least privilege. Scope
+  <span class="mono">iam:PassRole</span> and <span class="mono">sts:AssumeRole</span> to specific roles, avoid
+  <span class="mono">iam:*</span> and wildcard policy-editing permissions, tighten role trust policies, and
+  give workload roles only the data access they need.</p>
+</div>
+{% endif %}
+{% endblock %}

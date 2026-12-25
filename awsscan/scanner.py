@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from awsscan import evidence
+from awsscan import attackpath, evidence
 from awsscan.credentials import AwsKeys, Identity
 from awsscan.db import Database
 
@@ -168,6 +168,31 @@ def finding_rows(finding: Any) -> tuple[dict[str, Any], dict[str, Any], tuple[st
     return check, row, record
 
 
+def collect_attack_paths(request: ScanRequest) -> list[dict[str, Any]]:
+    """Read-only IAM privilege-escalation analysis for this scan.
+
+    Best-effort: any failure (for example missing iam:GetAccountAuthorizationDetails)
+    is logged as a scan message and never stops the scan. Uses the keys only here,
+    then lets them go.
+    """
+    try:
+        import boto3
+        from botocore.config import Config
+
+        client = boto3.client(
+            "iam",
+            aws_access_key_id=request.access_key_id,
+            aws_secret_access_key=request.secret_access_key,
+            aws_session_token=request.session_token or None,
+            region_name=attackpath.IAM_REGION,
+            config=Config(connect_timeout=15, read_timeout=60, retries={"max_attempts": 3, "mode": "standard"}),
+        )
+        return attackpath.analyze(client)
+    except Exception as error:  # noqa: BLE001 - analysis is extra; it must never stop a scan
+        log.warning("Couldn't analyse IAM privilege-escalation paths: %s", error)
+        return []
+
+
 def run_scan(request: ScanRequest) -> None:
     """Entry point of the scan process (also called directly by the tests)."""
     if multiprocessing.parent_process() is not None:
@@ -201,6 +226,8 @@ def run_scan(request: ScanRequest) -> None:
             aws_session_token=request.session_token or None,
             regions=set(request.regions),
         )
+        # Read-only attack-path analysis while the keys are still in hand.
+        attack_rows = collect_attack_paths(request)
         # Prowler now has its own session; drop our copies of the keys.
         request.secret_access_key = ""
         request.session_token = None
@@ -241,6 +268,11 @@ def run_scan(request: ScanRequest) -> None:
             )
             if collector.keys_expired:
                 break  # every remaining check would fail, so stop and say why
+        if attack_rows:
+            try:
+                db.save_attack_paths(request.scan_id, attack_rows)
+            except Exception as error:  # noqa: BLE001 - an extra result must not fail the scan
+                log.warning("Couldn't save the attack-path results (%s).", type(error).__name__)
         db.save_progress(request.scan_id, problems=collector.drain())
         if collector.keys_expired:
             db.finish_scan(request.scan_id, "failed", error=KEYS_EXPIRED_MESSAGE)

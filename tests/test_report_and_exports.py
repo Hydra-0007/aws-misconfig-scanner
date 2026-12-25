@@ -6,6 +6,7 @@ import re
 import docx
 
 from awsscan import evidence, exports, report
+from awsscan.attackpath import BlastRadius, PrivEscPath, RoleChain
 from awsscan.db import Database
 from tests.helpers import make_check, make_finding, seed_scan
 
@@ -56,6 +57,65 @@ def test_word_report_contents(tmp_path):
     # Finding section labels (renamed from What was checked / Why it matters / How to fix it)
     for label in ("Summary", "Impact", "Remediation", "Steps in the AWS console", "AWS CLI"):
         assert label in text, label
+
+
+def _with_attack_paths(tmp_path):
+    db, scan_id = seeded(tmp_path)
+    db.save_attack_paths(scan_id, [
+        PrivEscPath("user", "build-bot", "arn:aws:iam::123456789012:user/build-bot", "critical",
+                    methods=["CreatePolicyVersion"], actions=["iam:CreatePolicyVersion"],
+                    via=["inline policy edit-managed-policies"]).to_row(),
+        RoleChain("user", "jump-user", "arn:aws:iam::123456789012:user/jump-user", "critical",
+                  hops=[{"name": "ci-runner", "arn": "arn:r1", "trust": "trusts the whole account"},
+                        {"name": "legacy-admin", "arn": "arn:r2", "trust": "trusts the whole account"}],
+                  target_name="legacy-admin", target_arn="arn:r2", detail="...").to_row(),
+        BlastRadius("app-server-role", "arn:aws:iam::123456789012:role/app-server-role", "high",
+                    used_by=["EC2 instances (instance profile)"],
+                    capabilities=["Read and write all S3 data", "Read Secrets Manager secret values"],
+                    detail="...").to_row(),
+    ])
+    return db, scan_id
+
+
+def test_internal_report_has_the_attack_paths_section(tmp_path):
+    db, scan_id = _with_attack_paths(tmp_path)
+    document = docx.Document(io.BytesIO(report.build_report(db, scan_id)))
+    headings = [p.text for p in document.paragraphs if p.style.name.startswith("Heading")]
+    text = "\n".join(p.text for p in document.paragraphs)
+    cells = [cell.text for table in document.tables for row in table.rows for cell in row.cells]
+    blob = text + "\n" + "\n".join(cells)
+
+    assert "3. Attack paths" in headings
+    assert "Privilege escalation" in headings
+    assert "Role assumption chains" in headings
+    assert "Blast radius (compute roles)" in headings
+    # It sits after Findings and before the appendices.
+    assert headings.index("2. Findings") < headings.index("3. Attack paths") < headings.index("Appendix A. Checks that need manual review")
+    # The actual paths show up.
+    assert "build-bot" in blob and "CreatePolicyVersion" in blob
+    assert "jump-user" in blob and "legacy-admin" in blob and "trusts the whole account" in blob
+    assert "app-server-role" in blob and "Read and write all S3 data" in blob
+
+
+def test_client_report_never_shows_attack_paths(tmp_path):
+    db, scan_id = _with_attack_paths(tmp_path)
+    document = docx.Document(io.BytesIO(report.build_report(db, scan_id, client=report.ClientDetails(name="Acme"))))
+    text = "\n".join(p.text for p in document.paragraphs)
+    cells = [cell.text for table in document.tables for row in table.rows for cell in row.cells]
+    blob = text + "\n" + "\n".join(cells)
+
+    assert "Attack paths" not in blob
+    assert "Role assumption chains" not in blob and "Blast radius" not in blob
+    # None of the attack-path principals leak into the client report.
+    assert "build-bot" not in blob and "jump-user" not in blob and "app-server-role" not in blob
+    assert "CreatePolicyVersion" not in blob
+
+
+def test_empty_scan_still_lists_attack_paths_section_as_none(tmp_path):
+    db, scan_id = seeded(tmp_path)  # no attack paths saved
+    text = "\n".join(p.text for p in docx.Document(io.BytesIO(report.build_report(db, scan_id))).paragraphs)
+    assert "3. Attack paths" in text
+    assert "No attack paths were found" in text
 
 
 def test_report_without_steps_omits_console_and_cli(tmp_path):

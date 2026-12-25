@@ -134,6 +134,21 @@
 <div class="card"><p class="empty">This scan didn't save any results.</p></div>
 {% endif %}
 
+{% if attack_paths and attack_paths.total %}
+<div class="card">
+  <div class="card-head">
+    <h2>Attack paths</h2>
+    <a href="/scans/{{ scan.id }}/attack-paths">View all {{ attack_paths.total|number }}</a>
+  </div>
+  <ul>
+    {% if attack_paths.privesc.total %}<li><strong>{{ attack_paths.privesc.total|number }}</strong> privilege-escalation {{ 'path' if attack_paths.privesc.total == 1 else 'paths' }}: principals that could raise their own privileges</li>{% endif %}
+    {% if attack_paths.role_chain.total %}<li><strong>{{ attack_paths.role_chain.total|number }}</strong> role-assumption {{ 'chain' if attack_paths.role_chain.total == 1 else 'chains' }}: reach a privileged role by assuming roles</li>{% endif %}
+    {% if attack_paths.blast_radius.total %}<li><strong>{{ attack_paths.blast_radius.total|number }}</strong> high blast-radius compute {{ 'role' if attack_paths.blast_radius.total == 1 else 'roles' }}: a compromised workload gains dangerous access</li>{% endif %}
+  </ul>
+  <p class="muted small">Read-only IAM analysis. These are possible paths to confirm, not confirmed exploits. <a href="/scans/{{ scan.id }}/attack-paths">See the paths</a>.</p>
+</div>
+{% endif %}
+
 <div class="card">
   <h2>Scan details</h2>
   <table class="kv">

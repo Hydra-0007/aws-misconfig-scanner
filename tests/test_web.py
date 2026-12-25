@@ -4,6 +4,7 @@ import pytest
 from moto import mock_aws
 
 from awsscan import evidence
+from awsscan.attackpath import BlastRadius, PrivEscPath, RoleChain
 from awsscan.credentials import Identity
 from awsscan.web import app as web_app
 from tests.helpers import FAKE_KEY_ID, FAKE_SECRET, confirm_token, csrf_token, make_check, make_finding, seed_scan
@@ -159,6 +160,44 @@ def test_pages_render_and_escape_aws_data(make_client):
     assert "Security Group Allows SSH" not in found
     assert client.get("/scans/1/checks/../../etc").status_code == 404
     assert client.get("/scans/42").status_code == 404
+
+
+def test_attack_paths_page_and_card(make_client):
+    client = make_client()
+    check = make_check("s3_bucket_public_access", "S3 bucket is not public", "s3", "critical")
+    scan_id = seed_scan(client.db, [check], [make_finding(check, "bucket-a")])
+    evil = '<img src=x onerror="alert(1)">'
+    client.db.save_attack_paths(scan_id, [
+        PrivEscPath("user", evil, "arn:aws:iam::123456789012:user/build-bot", "critical",
+                    methods=["CreatePolicyVersion"], actions=["iam:CreatePolicyVersion"],
+                    via=["inline policy edit"]).to_row(),
+        PrivEscPath("role", "deployer", "arn:aws:iam::123456789012:role/deployer", "high",
+                    methods=["PassRole+EC2"], actions=["iam:PassRole"], via=["managed policy Deploy"]).to_row(),
+        RoleChain("user", "jump-user", "arn:aws:iam::123456789012:user/jump-user", "critical",
+                  hops=[{"name": "ci-runner", "arn": "arn:r1", "trust": "trusts the whole account"},
+                        {"name": "legacy-admin", "arn": "arn:r2", "trust": "trusts the whole account"}],
+                  target_name="legacy-admin", target_arn="arn:r2", detail="...").to_row(),
+        BlastRadius("app-server-role", "arn:aws:iam::123456789012:role/app-server-role", "high",
+                    used_by=["EC2 instances (instance profile)"],
+                    capabilities=["Read and write all S3 data"], detail="...").to_row(),
+    ])
+    # The scan page card summarises all three kinds and links to the attack paths.
+    detail = client.get(f"/scans/{scan_id}").text
+    assert "Attack paths" in detail
+    assert "could raise their own privileges" in detail
+    assert "role-assumption" in detail and "blast-radius" in detail
+    assert f"/scans/{scan_id}/attack-paths" in detail
+    # The page renders all three sections, newest severity first, and escapes AWS-supplied names.
+    page = client.get(f"/scans/{scan_id}/attack-paths")
+    assert page.status_code == 200
+    assert "Privilege escalation" in page.text and "CreatePolicyVersion" in page.text and "PassRole+EC2" in page.text
+    assert "Role assumption chains" in page.text and "jump-user" in page.text and "legacy-admin" in page.text
+    assert "Blast radius" in page.text and "app-server-role" in page.text and "Read and write all S3 data" in page.text
+    assert "Read-only analysis" in page.text
+    assert evil not in page.text and "&lt;img src=x" in page.text
+    # A still-running scan has no finished results, so the page refuses until it finishes.
+    running = seed_scan(client.db, [check], [make_finding(check, "bucket-c")], status="running")
+    assert client.get(f"/scans/{running}/attack-paths").status_code == 409
 
 
 def test_check_page_uses_aligned_section_labels(make_client):
